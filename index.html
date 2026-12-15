@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>사라지기 전에 듣는 강화</title>
+<meta name="description" content="강화의 세 자리에서 사라졌거나 사라지고 있는 소리 일곱 개를 CD 일곱 장으로 적어 둔 소리 아카이브. 위쪽 이동줄로 색인, 지석묘, 화문석, 외규장각, 모아 듣기, 만든 사람들을 오간다. 장소마다 CD를 골라 듣는 동안 이름표의 글자가 지워지고, 자판으로 이름을 끝까지 따라 치면 굵은 글씨로 남는다. 따라 쓴 소리는 세 장소를 이은 그림 위에 올려 함께 들을 수 있고, 마지막 쪽은 다음 사람이 적도록 비워 두었다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+/* 사라지는 소리의 아카이브. 흰 바탕에 오려낸 펜화가 떠 있고, 소리 이름이 고리로 돈다. 글은 원 안에 앉힌다. 위에 붙는 이동 단추. 밝은 테마 하나. */
+:root{color-scheme:light;--paper:#fff;--ink:#1c1614;--soft:#6b6866;--line:#dcdcd8;--warn:#b4321f;
+--display:"Gowun Batang","Nanum Myeongjo",serif;--sans:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--type:"Nanum Gothic Coding",var(--mono);--hand:"Nanum Pen Script","Gowun Batang",cursive}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.7}
+h1,h2{font-family:var(--sans);font-weight:700;letter-spacing:-.03em;line-height:1.05;margin:0;text-wrap:balance}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+img{max-width:100%;display:block;height:auto}
+.mono{font-family:var(--mono);font-size:11px;letter-spacing:.05em;line-height:1.5;color:var(--soft)}
+.hand{font-family:var(--hand);font-size:24px;line-height:1.15}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.nav{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.94);border-bottom:1px solid var(--ink)}
+.nav-in{max-width:1240px;margin:0 auto;padding:10px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}
+.brand{font-weight:700;text-decoration:none;font-size:15px;letter-spacing:-.01em}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs a{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border:1px solid var(--ink);border-radius:999px;text-decoration:none;font-size:13.5px;font-weight:500;background:var(--paper)}
+.tabs a:hover{background:#f1f1ee}
+.tabs a[aria-current="page"]{background:var(--ink);color:var(--paper)}
+.tabs a[aria-current="page"] .cnt{color:var(--paper)}
+.page{max-width:1240px;margin:0 auto;padding:56px 24px 120px}
+.btn{display:inline-block;padding:12px 20px;border:1px solid var(--ink);background:var(--paper);font-weight:700;font-size:15px;text-decoration:none}
+.btn.dark{background:var(--ink);color:var(--paper)}
+.txt{border:0;background:transparent;padding:0;font-size:14px;color:var(--soft);text-decoration:underline;text-underline-offset:3px}
+/* 원 안에 앉힌 글 */
+.round{width:min(100%,340px);aspect-ratio:1;font-size:14.5px;line-height:1.62;text-align:center}
+.round::before,.round p::before{content:"";width:50%;height:100%}
+.round::before{float:left;shape-outside:radial-gradient(100% 60% at right,transparent 99%,#000 100%);shape-image-threshold:.5}
+.round p{margin:0;height:100%}
+.round p::before{float:right;shape-outside:radial-gradient(100% 60% at left,transparent 99%,#000 100%);shape-image-threshold:.5}
+
+/* 고리와 오려낸 그림: 한 판 가득, 화면 밖으로 넘치는 글자 고리 */
+.page{max-width:none;padding:0 0 120px}
+.spread{position:relative;width:100%;aspect-ratio:1440/860;min-height:620px;max-height:calc(100vh - 56px);overflow:hidden;border-bottom:1px solid var(--ink)}
+.rings{position:absolute;inset:0;width:100%;height:100%}
+.ring{font-family:"Nanum Myeongjo",var(--display);font-weight:800;fill:var(--ink)}
+.ring .c{transition:opacity .6s}
+.ring .c.gone{opacity:.05}
+.ring.kept .c,.ring.kept .c.gone{opacity:1}
+.ring.off .c{opacity:.14}
+.sp-head{position:absolute;left:4.5%;top:6%;z-index:2;display:grid;gap:14px;max-width:44%}
+.sp-head h1,.sp-head h2{font-size:clamp(44px,7.2vw,112px);background:var(--paper);box-shadow:0 0 0 10px var(--paper);justify-self:start}
+.lost{display:grid;gap:2px;justify-self:start;background:var(--paper);box-shadow:0 0 0 8px var(--paper)}
+.lost strong{font-family:var(--display);font-size:clamp(20px,2vw,28px)}
+.cut{position:absolute;left:36.1%;top:66.7%;width:var(--cw,34%);transform:translate(-50%,-50%);filter:drop-shadow(0 14px 16px rgba(0,0,0,.16));z-index:1}
+.spread .round{position:absolute;left:71.5%;top:36.7%;transform:translate(-50%,-50%);width:min(30vw,440px);font-size:clamp(14px,1.18vw,17.5px);line-height:1.6;z-index:2}
+.sp-play{position:absolute;left:4.5%;bottom:5%;z-index:3;display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--paper);box-shadow:0 0 0 10px var(--paper)}
+.play{display:inline-flex;align-items:center;gap:12px;padding:15px 26px 15px 20px;border:1px solid var(--ink);border-radius:999px;background:var(--ink);color:var(--paper);font-weight:700;font-size:17px;text-decoration:none}
+.pi{width:0;height:0;border-style:solid;border-width:8px 0 8px 14px;border-color:transparent transparent transparent var(--paper)}
+.play[aria-pressed="true"] .pi{width:13px;height:16px;border-width:0 4.5px;border-color:var(--paper)}
+.state{font-size:15px;font-weight:500}
+.spread.deco .c1{left:36.1%;top:66.7%;width:32%}
+.spread.deco .c2{left:84%;top:66%;width:9%}
+.spread.deco .c3{left:56%;top:84%;width:19%}
+/* 색인 */
+.cat{max-width:1240px;margin:0 auto;padding:72px 24px 0}
+.cat-h{display:flex;justify-content:space-between;align-items:baseline;gap:12px 24px;flex-wrap:wrap;margin-bottom:22px}
+.cat h2{font-size:clamp(28px,3.6vw,48px)}
+.cat-sc{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:640px;font-size:17px}
+th{text-align:left;font-family:var(--mono);font-size:11px;font-weight:400;letter-spacing:.05em;color:var(--soft);padding:10px 12px 10px 0;border-bottom:1px solid var(--ink)}
+td{padding:18px 12px 18px 0;border-bottom:1px solid var(--line);vertical-align:baseline}
+td:nth-child(2){font-weight:700;font-size:20px}
+td .mono,td.mono{color:var(--ink);font-size:12px}
+tr .st{color:var(--soft)}
+tr.kept .st{color:var(--ink);font-weight:700}
+tr:not(.kept) td:nth-child(2){color:#a9a7a4}
+.fine{max-width:46em;font-size:13.5px;color:var(--soft);margin:28px 0 0}
+/* 장소: 소리 카드 */
+.rc-h{max-width:1240px;margin:0 auto;padding:64px 24px 22px;display:flex;justify-content:space-between;align-items:baseline;gap:8px 24px;flex-wrap:wrap}
+.rc-h h3{font-size:clamp(24px,3vw,40px);font-weight:700;letter-spacing:-.02em;margin:0;line-height:1.1}
+.hint{font-size:14px;color:var(--soft);margin:0}
+.recs{list-style:none;max-width:1240px;margin:0 auto;padding:0 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0;border-top:1px solid var(--ink)}
+.rec{display:grid;gap:8px;padding:26px 24px 28px 0;border-bottom:1px solid var(--ink);align-content:start}
+.rec+.rec{padding-left:24px;border-left:1px solid var(--line)}
+.rc-no{color:var(--ink);font-size:12px}
+.rc-name{font-weight:700;font-size:clamp(26px,2.6vw,36px);letter-spacing:-.02em;line-height:1.1}
+.rc-sub{font-size:14px;color:var(--soft);line-height:1.5}
+.rc-act{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.keep{padding:12px 20px;border:1px solid var(--ink);border-radius:999px;background:var(--paper);font-size:15px;font-weight:700;white-space:nowrap}
+.keep[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.mute{padding:8px 4px;border:0;background:transparent;font-size:14px;color:var(--soft);text-decoration:underline;text-underline-offset:3px}
+.rec:not(.kept) .rc-name{color:#a9a7a4}
+.facts{max-width:1240px;margin:0 auto;padding:32px 24px 0;font-size:15px}
+.facts summary{cursor:pointer;font-weight:500}
+.facts ul{margin:12px 0 0;padding-left:1.1em;color:var(--soft);display:grid;gap:8px;max-width:44em}
+/* 보관함 */
+#archive{max-width:1240px;margin:0 auto;padding:64px 24px 120px}
+.ar-top{display:grid;gap:14px}
+.ar-top h2{font-size:clamp(40px,6.4vw,96px)}
+.ar-top p{margin:0;color:var(--soft);font-size:17px;max-width:44em}
+.board{position:relative;margin-top:44px;display:grid;grid-template-columns:repeat(3,1fr);aspect-ratio:2.5/1;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);overflow:hidden;touch-action:none}
+.board img{width:100%;height:100%;min-height:0;object-fit:cover;opacity:.16;transition:opacity 1.2s}
+.board img.on{opacity:1}
+.board img:nth-child(1){-webkit-mask-image:linear-gradient(90deg,#000 80%,transparent);mask-image:linear-gradient(90deg,#000 80%,transparent)}
+.board img:nth-child(2){-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);transform:scaleX(1.12)}
+.board img:nth-child(3){-webkit-mask-image:linear-gradient(90deg,transparent,#000 20%);mask-image:linear-gradient(90deg,transparent,#000 20%)}
+.bd-hint{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 16px;padding-top:8px}
+.tok{display:inline-flex;align-items:center;gap:8px;border:0;background:transparent;padding:4px 6px;touch-action:none;cursor:grab;text-align:left}
+.tok i{width:26px;height:14px;flex:none;opacity:.6;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 14'%3E%3Cpath d='M2 8c3-7 5-7 7 0s4 7 6 0 4-6 6-1 2 3 3 2' fill='none' stroke='%231c1614' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat}
+.tok span{font-family:var(--hand);font-size:25px;line-height:1}
+.tok small{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.05em;color:var(--soft)}
+.board .tok{position:absolute;transform:translate(-13px,-50%) rotate(-2deg);z-index:2;background:#fff;padding:3px 10px 4px 8px;box-shadow:1px 2px 0 rgba(0,0,0,.18)}
+.board .tok:nth-of-type(even){transform:translate(-13px,-50%) rotate(1.5deg)}
+.board .tok i{opacity:1}
+.board .tok small{display:none}
+#archive.playing .board .tok i{animation:hum 1.1s ease-in-out infinite alternate}
+@keyframes hum{to{transform:scaleY(.45)}}
+.tray{display:flex;flex-wrap:wrap;gap:14px 30px;min-height:20px;padding:26px 0 8px}
+.missing{display:flex;flex-wrap:wrap;gap:8px 22px;padding:8px 0 22px;border-bottom:1px dashed var(--line);font-size:14px;color:var(--soft)}
+.missing a{text-decoration:line-through;text-decoration-color:var(--line)}
+.missing a:hover{text-decoration:underline}
+.one-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:18px 32px;padding:26px 0 0}
+.one-ctl label{display:flex;align-items:center;gap:10px;font-size:14px}
+.one-ctl input[type=range]{width:200px;accent-color:var(--ink)}
+@media (max-width:900px){.nav-in{padding:8px 14px}.brand{font-size:14px}.tabs a{padding:6px 10px;font-size:12.5px}
+.spread{aspect-ratio:auto;max-height:none;min-height:0;display:grid;gap:22px;padding:26px 18px 30px}
+.sp-head,.spread .round,.sp-play,.cut{position:relative;left:auto;top:auto;bottom:auto;transform:none}
+.sp-head{max-width:none}.cut,.spread.deco .c1{width:calc(var(--cw,34%)*2.1);margin:56px auto 40px;left:auto;top:auto}
+.spread.deco .c2,.spread.deco .c3{display:none}
+.spread .round{width:min(100%,330px);margin:0 auto;font-size:14.5px;background:#fff;border-radius:50%;box-shadow:0 0 0 14px #fff}
+.sp-play{justify-content:center}.rings{opacity:.32}
+.rec+.rec{padding-left:0;border-left:0}.rec{padding-right:0}#archive{padding:32px 18px 96px}.cat{padding-top:48px}}
+@media (max-width:640px){.board{grid-template-columns:1fr;grid-template-rows:repeat(3,minmax(0,1fr));aspect-ratio:3/4.4}
+.board img:nth-child(1){-webkit-mask-image:linear-gradient(180deg,#000 82%,transparent);mask-image:linear-gradient(180deg,#000 82%,transparent)}
+.board img:nth-child(2){-webkit-mask-image:linear-gradient(180deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(180deg,transparent,#000 14%,#000 86%,transparent);transform:scaleY(1.12)}
+.board img:nth-child(3){-webkit-mask-image:linear-gradient(180deg,transparent,#000 18%);mask-image:linear-gradient(180deg,transparent,#000 18%)}
+.board .tok span{font-size:22px}.rc-act button{padding:7px 10px;font-size:12.5px}}
+
+.ask{max-width:1240px;margin:0 auto;padding:64px 24px 0;display:grid;gap:8px}
+.ask p{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(26px,3.6vw,52px);line-height:1.25;letter-spacing:-.01em;text-wrap:balance;max-width:20em}
+.ask+.rc-h{padding-top:56px}
+.nxl .rc-sub{font-size:16px;line-height:1.7;color:var(--ink)}
+.nxl .rc-name{color:var(--ink)}
+a.keep{text-decoration:none;display:inline-block}
+.limit{max-width:1240px;margin:0 auto;padding:56px 24px 0;display:grid;gap:8px}
+.limit p{margin:0;max-width:44em;color:var(--soft);font-size:15px}
+.spread.nx .c1{left:36.1%;top:66.7%;width:30%;opacity:.9}
+
+.turn{max-width:1240px;margin:0 auto;padding:88px 24px 8px;display:grid;gap:18px}
+.turn p{margin:0;display:grid;gap:6px}
+.turn .was s{font-family:var(--display);font-size:clamp(17px,1.8vw,22px);color:var(--soft);text-decoration-thickness:1.5px}
+.turn .now{font-family:var(--hand);font-size:clamp(34px,5vw,68px);line-height:1.12;max-width:17em;text-wrap:balance;transform:rotate(-.6deg);transform-origin:left}
+.turn .now .mono,.turn .was .mono{font-size:11px;letter-spacing:.08em;color:var(--soft);transform:none}
+.steps{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);border-top:1.5px solid var(--ink)}
+.steps li{padding:18px 20px 22px 0;display:grid;gap:6px;position:relative}
+.steps li+li{padding-left:28px;border-left:1px solid var(--line)}
+.steps li+li::before{content:"→";position:absolute;left:-9px;top:16px;background:var(--paper);font-family:var(--mono);font-size:13px}
+.steps b{font-size:18px;letter-spacing:-.02em}
+.steps span{color:var(--soft);font-size:15px;line-height:1.6}
+.steps li:last-child b{font-family:var(--hand);font-size:30px;font-weight:400;line-height:1}
+.steps li:last-child span{color:var(--ink)}
+.ask p{font-family:var(--hand);font-weight:400;font-size:clamp(34px,4.6vw,64px);line-height:1.1;transform:rotate(-.5deg);transform-origin:left}
+.letter{max-width:760px;margin:0 auto;padding:72px 24px 24px;font-family:var(--hand);font-size:clamp(25px,2.5vw,31px);line-height:1.5}
+.letter p{margin:0 0 .7em}
+.letter .to{font-size:1.5em;line-height:1.1;margin-bottom:.6em;transform:rotate(-1deg);transform-origin:left}
+.letter .from{margin-top:1.2em;text-align:right}
+@media(max-width:720px){.steps{grid-template-columns:1fr}.steps li+li{padding-left:0;border-left:0;border-top:1px solid var(--line)}.steps li+li::before{content:"↓";left:auto;right:4px;top:-11px}.turn{padding-top:56px}.letter{padding-top:48px}}
+
+/* 따라 쓴 것은 손글씨로 남는다. 마지막 칸은 비워 둔다. */
+.ring.kept{font-family:var(--hand);font-weight:400}
+tr.kept td:nth-child(2){font-family:var(--hand);font-size:1.65em;line-height:1;color:var(--ink)}
+.rec.kept .rc-name{font-family:var(--hand);font-weight:400;font-size:1.45em;line-height:1}
+tr.blank td{border-bottom:0}
+tr.blank i,.nxl .rc-name i{display:block;height:1.1em;border-bottom:1.5px dashed #b9b7b3;max-width:9em}
+tr.blank .st{font-family:var(--hand);font-size:1.5em;line-height:1;color:var(--soft);font-weight:400}
+tr.blank td:first-child{color:#a9a7a4}
+.rings.empty circle{fill:none;stroke:#b9b7b3;stroke-width:1.5;stroke-dasharray:3 13;stroke-linecap:round}
+.spread.nx .bl{margin:10px 0 0;font-family:var(--hand);font-size:clamp(40px,6vw,84px);line-height:1;color:var(--soft);transform:rotate(-1deg);transform-origin:left}
+.nxl .rec{border-style:dashed}.nxl .rc-name i{max-width:none;height:1.6em}
+.nxl .rc-sub{font-size:14px;color:var(--soft)}
+tr.kept td:nth-child(2){font-size:2.1em}
+.rec.kept .rc-name{font-size:2.2em;line-height:.9}
+.ring.kept{font-size:1.35em}
+.nxl{margin-top:48px}
+tr.blank .st{font-size:1.9em}
+/* v3: 매거진 지면 + 소리마다 CD 한 장 + 자판으로 이름을 따라 치기. 밝은 지면 하나, 자판 구역만 어둡다. */
+body{font-family:var(--sans)}
+.nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.94);backdrop-filter:blur(6px);border:0}
+.nav-in{max-width:none;padding:18px 24px 16px;display:flex;justify-content:space-between;align-items:baseline;gap:12px 24px;flex-wrap:wrap;border-bottom:1px solid var(--line);margin:0}
+.brand{font-weight:500;font-size:17px;letter-spacing:-.02em}
+.tabs{gap:4px 30px}
+.tabs a{border:0;padding:2px 0;border-radius:0;font-size:13px;color:var(--soft);background:none}
+.tabs a:hover{background:none;color:var(--ink)}
+.tabs a[aria-current="page"]{background:none;color:var(--ink);font-weight:500;box-shadow:0 1.5px 0 var(--ink)}
+.tabs a[aria-current="page"] .cnt{color:var(--soft)}
+.page{padding:0 0 96px}
+.wrap{padding:0 24px}
+.big{font-size:clamp(34px,4.6vw,60px);line-height:1.14;letter-spacing:-.04em;font-weight:400;margin:0;text-wrap:balance}
+.small{font-size:12.5px;line-height:1.65;color:var(--soft);margin:0}
+/* 표지 */
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:48px 24px 56px;align-items:end}
+.hero .wel{max-width:330px;display:grid;gap:14px}.hero .wel b{font-weight:500;font-size:15px}
+.hero .hd{display:grid;gap:26px;justify-items:start}
+.pbtn{display:inline-flex;align-items:center;gap:9px;padding:9px 16px;border:0;border-radius:4px;background:#efeeea;color:var(--ink);font:500 13px var(--sans);text-decoration:none;cursor:pointer}
+.pbtn:hover{background:#e4e3de}.pbtn i{font-style:normal;font-size:9px}
+.bleed{display:block;width:100%;height:min(600px,62vw);object-fit:cover}
+.lead{padding:48px 24px 0;font-size:clamp(22px,2.7vw,37px);line-height:1.3;letter-spacing:-.03em;text-indent:36%;margin:0;max-width:1380px}
+.by{padding:26px 24px 0}
+/* 작은 CD 줄 */
+.shelf{margin:64px 24px 0;border-top:1px solid var(--line);padding-top:18px;display:grid;grid-template-columns:200px 1fr;gap:24px}
+.shelf h3{margin:0;font-size:15px;font-weight:500}
+.shelf ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:22px 30px}
+.shelf li{width:98px;text-align:center;font-size:11px;color:var(--soft);display:grid;gap:8px;justify-items:center}
+.shelf a{text-decoration:none;color:inherit;display:grid;gap:8px;justify-items:center}
+.cd{position:relative;display:block;width:96px;aspect-ratio:1;border-radius:50%;border:1px solid #bdbab4;background:#f1efe9 center/cover;opacity:.4}
+.cd::before{content:"";position:absolute;inset:33%;border-radius:50%;background:rgba(255,255,255,.72);border:1px solid #cfcdc8}
+.cd::after{content:"";position:absolute;inset:43.5%;border-radius:50%;background:#fff;border:2px solid #8f8c88}
+.kept>.cd,.kept .cd{opacity:1}
+.cd.blank{background:none;border:1.5px dashed #a9a7a4;opacity:1}.cd.blank::before{background:none;border:1px dashed #a9a7a4}.cd.blank::after{border:1.5px dashed #a9a7a4}
+.shelf .nm.h,.hand{font-family:var(--hand)}
+.shelf li.kept .nm{font-family:var(--hand);font-size:24px;line-height:1;color:var(--ink)}
+.shelf li.bl .nm{font-family:var(--hand);font-size:20px;line-height:1}
+/* 표 */
+.tbl{margin:88px 24px 0;display:grid;grid-template-columns:minmax(180px,332px) 1fr;gap:0}
+.tbl .th{grid-column:1/-1;display:grid;grid-template-columns:minmax(180px,332px) 1.05fr 1fr .75fr 90px;align-items:end;padding-bottom:18px}
+.tbl .th span{font-size:clamp(20px,2.2vw,30px);letter-spacing:-.03em}.tbl .th span:first-child{font-size:clamp(22px,2.5vw,34px)}.tbl .th span:last-child{text-align:right}
+.tbl .side{padding-right:60px;max-width:300px}
+.tbl .side p{font-size:11.5px;line-height:1.65;color:var(--soft);margin:0 0 1em}
+.grp{display:grid;grid-template-columns:1.05fr 2.75fr;border-top:1px solid var(--ink);padding-bottom:14px}
+.grp>a{padding-top:11px;font-size:15px;text-decoration:none}.grp>a:hover{text-decoration:underline}
+.grp ul{list-style:none;margin:0;padding:0}
+.grp li{display:grid;grid-template-columns:1fr .75fr 90px;align-items:center;min-height:44px;border-bottom:1px solid var(--line);font-size:13px}
+.grp li .nm{font-weight:500;color:#a9a7a4}.grp li.kept .nm{font-family:var(--hand);font-size:34px;line-height:1;font-weight:400;color:var(--ink)}
+.grp li .kd{color:var(--soft)}.grp li .ln{text-align:right;font-family:var(--mono);font-size:12px}
+.grp.bl{border-top:1px dashed var(--ink)}.grp.bl>span{padding-top:11px;font-size:15px;color:#a9a7a4}
+.grp.bl li{border-bottom:0}.grp.bl i{display:block;width:70%;border-bottom:1px dashed #a9a7a4;height:1.2em}.grp.bl .kd{font-family:var(--hand);font-size:30px;line-height:1}
+.fine3{margin:40px 24px 0;font-size:11.5px;color:var(--soft);max-width:60em}
+/* 장소: CD */
+.cdsec{position:relative;overflow:hidden;padding:22px 24px 0}
+.cred{position:relative;z-index:3;width:min(330px,100%)}
+.cred h2{font-family:var(--display);font-weight:400;font-size:34px;letter-spacing:-.02em;line-height:1.2;padding-bottom:10px;border-bottom:1px solid var(--ink)}
+.cred dl{margin:0}.cred div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:5px 0 4px;border-bottom:1px solid var(--line)}
+.cred dt{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;color:var(--soft)}.cred dd{margin:0;font-size:13px;text-align:right}
+.discs{position:relative;height:clamp(380px,52vw,700px);margin-top:-150px}
+.disc{position:absolute;top:50%;border:0;padding:0;background:none;border-radius:50%;aspect-ratio:1;cursor:pointer;transition:left .7s cubic-bezier(.2,.7,.2,1),width .7s cubic-bezier(.2,.7,.2,1),opacity .5s;transform:translate(-50%,-50%)}
+.disc .art{position:absolute;inset:0;border-radius:50%;border:1px solid #bdbab4;background:#f1efe9 center/cover}
+.disc::before{content:"";position:absolute;inset:33%;border-radius:50%;background:rgba(255,255,255,.72);border:1px solid #cfcdc8;z-index:1}
+.disc::after{content:"";position:absolute;inset:43.5%;border-radius:50%;background:#fff;border:3px solid #8f8c88;z-index:1}
+.disc.sel{left:50%;width:min(40vw,580px);z-index:2}
+.disc.l{left:16%;width:min(27vw,400px);opacity:.5;top:62%}
+.disc.r{left:93%;width:min(43vw,620px);opacity:.5;top:44%}
+.disc:focus-visible{outline:2px solid var(--ink);outline-offset:6px}
+.playing .disc .art{animation:spin 9s linear infinite}
+.playing .disc.off .art{animation-play-state:paused}
+@keyframes spin{to{transform:rotate(360deg)}}
+.disc .tag{position:absolute;left:50%;top:76%;transform:translate(-50%,-50%) rotate(-4deg);z-index:2;background:#fff;border:1px solid #bdbab4;padding:2px 14px 4px;white-space:nowrap;font-family:var(--display);font-size:clamp(15px,1.7vw,24px);line-height:1.3}
+.disc:not(.sel) .tag{font-size:13px}
+.disc .tag .c{transition:opacity .6s}.disc .tag .c.gone{opacity:.08}
+.disc.kept .tag{font-family:var(--hand);font-size:clamp(26px,3.6vw,56px);line-height:1;padding:0 16px 4px}
+.disc.kept:not(.sel) .tag{font-size:24px}
+.disc.kept .tag .c.gone{opacity:1}
+.disc.off{filter:grayscale(1) contrast(.7)}
+.loop{position:absolute;left:50%;top:50%;width:min(44vw,640px);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;z-index:2;overflow:visible}
+.loop ellipse{fill:none;stroke:var(--ink)}
+.caps{position:relative;z-index:3;display:flex;justify-content:center;gap:16px 44px;flex-wrap:wrap;padding:18px 0 0}
+.cap{width:250px;text-align:center;display:grid;gap:6px;justify-items:center;opacity:.45}
+.cap.on{opacity:1}
+.cap .no{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--soft)}
+.cap p{margin:0;font-family:var(--display);font-size:19px;line-height:1.3}
+.cap button{border:0;background:none;padding:2px 0;font:12px var(--sans);color:var(--soft);text-decoration:underline;cursor:pointer}
+.playrow{position:relative;z-index:3;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;padding:34px 0 0}
+.playrow .state{font-size:13px;color:var(--soft)}
+.pbtn.dark{background:var(--ink);color:#fff}.pbtn.dark:hover{background:#000}
+/* 자판 */
+.typ{margin-top:72px;background:#141312;color:#f3f1ec;padding:64px 24px 72px;display:grid;grid-template-columns:1fr minmax(320px,400px) minmax(0,.5fr);gap:32px;align-items:start}
+.typ .big{color:#f3f1ec}
+.typ .tx{display:grid;gap:28px;max-width:640px}
+.typ .tx p{margin:0;font-size:13px;line-height:1.7;color:#9a9793;max-width:360px}
+.typ dl{margin:0;max-width:360px}.typ dl div{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid #3a3735}
+.typ dt{font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:#8d8a86}.typ dd{margin:0;font-family:var(--type);font-size:13px}
+.dev{background:#1b1a19;border:8px solid #050505;border-radius:46px;overflow:hidden;padding-top:30px}
+.dev .cnt{display:flex;justify-content:space-between;padding:0 28px 14px;font-family:var(--type);font-size:11px;letter-spacing:.08em;color:#8d8a86}
+.stg{position:relative;margin:0 8px;height:230px;border-radius:36px 36px 0 0;background:#2a2826;overflow:hidden}
+.stg::before{content:"";position:absolute;left:-30%;top:10%;width:150%;height:110%;background:radial-gradient(closest-side at 42% 50%,rgba(255,243,210,.85),rgba(255,238,204,.18) 38%,transparent 70%)}
+.stg .line{position:absolute;left:0;right:0;top:86px;text-align:center;font-family:var(--type);font-size:30px;letter-spacing:.06em;color:#141312;white-space:nowrap}
+.stg .line .rest{opacity:.18}.stg .line .car{display:inline-block;width:3px;height:1.05em;background:#141312;vertical-align:-.15em;margin:0 3px;animation:bl 1s steps(1) infinite}
+@keyframes bl{50%{opacity:0}}
+.stg .line.done{font-family:var(--hand);font-size:54px;top:66px;letter-spacing:0}.stg .line.done .car{display:none}
+.stg .bar{position:absolute;left:0;right:0;top:158px;height:10px;background:#0e0d0d}
+.stg .head{position:absolute;top:150px;width:60px;height:22px;border-radius:3px;background:#4a4a3a;left:30%;transition:left .18s;box-shadow:inset 12px 0 0 -8px #e25b3a,inset 22px 0 0 -8px #e2a13a}
+.stg.shake .line{animation:sh .25s}@keyframes sh{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.kb{margin-top:26px;background:#232221;border-radius:18px 18px 0 0;padding:14px 6px 26px;display:grid;gap:12px}
+.kb .sug{display:flex;justify-content:space-between;padding:0 30px 2px;font-size:13px;color:#8d8a86}
+.kb .row{display:flex;justify-content:center;gap:5px}
+.kb button{flex:0 1 33px;min-width:0;height:42px;border:0;border-radius:6px;background:#4a4846;color:#f3f1ec;font:18px var(--sans);cursor:pointer;padding:0;position:relative;touch-action:manipulation}
+.kb button.fn{flex:0 0 44px;background:#35332f;font-size:15px}.kb button.sp{flex:1 1 auto;font-size:12px;color:#8d8a86}.kb button.wide{flex:0 0 88px;background:#35332f;font-size:13px}
+.kb button.next{background:#6a6764;transform:translateY(-10px) scale(1.18);box-shadow:0 10px 0 -4px #6a6764;z-index:2}
+.kb button:active{background:#7a7774}
+.typ .res{align-self:center;display:grid;gap:10px}
+.typ .res .hw{font-family:var(--hand);font-size:54px;line-height:1;transform:rotate(-6deg);transform-origin:left;min-height:54px}
+.typ .res .mono{color:#8d8a86}
+.typ .alt{border:0;background:none;color:#8d8a86;font:12px var(--sans);text-decoration:underline;cursor:pointer;padding:0;justify-self:start}
+/* 장소 글 */
+.story{display:grid;grid-template-columns:1fr 1fr;gap:24px;padding:72px 24px 0}
+.story .ask{padding:0;margin:0}.story .ask p{font-size:clamp(30px,3.6vw,52px)}
+.story .note{font-size:clamp(17px,1.5vw,21px);line-height:1.5;letter-spacing:-.02em;margin:0}
+.story ul{margin:22px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}
+.story li{padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--soft)}
+/* 한 장 */
+#archive .ar-top{padding:48px 24px 0;grid-template-columns:1fr 1fr;align-items:end;gap:24px}
+#archive .ar-top .mono{display:none}#archive .ar-top h2{font-size:clamp(34px,4.6vw,60px);font-weight:400;letter-spacing:-.04em;line-height:1.14}
+#archive .ar-top p{font-size:12.5px;max-width:330px}
+#archive .board{margin:40px 24px 0}#archive .bd-hint,#archive .tray,#archive .missing,#archive .one-ctl{margin-left:24px;margin-right:24px}
+/* 빈 쪽 */
+.blankpg{padding:56px 24px 0;display:grid;grid-template-columns:320px 1fr;gap:40px 60px;align-items:start}
+.blankpg .cd{width:300px;opacity:1}
+.blankpg .bl{font-family:var(--hand);font-size:clamp(44px,6vw,84px);line-height:1;color:var(--soft);margin:0;transform:rotate(-1.5deg);transform-origin:left}
+.blankpg .flds{display:flex;flex-wrap:wrap;gap:28px 32px;margin-top:84px}
+.blankpg .fld{width:200px;display:grid;gap:8px}.blankpg .fld i{display:block;height:44px;border-bottom:1px dashed #a9a7a4}.blankpg .fld span:last-child{font-size:12px;color:var(--soft)}
+.blankpg .limit{grid-column:1/-1;padding:40px 0 0;margin:0;max-width:none;border-top:1px solid var(--line)}
+@media(max-width:820px){
+.hero{grid-template-columns:1fr;gap:28px;padding-top:32px}.hero .hd{order:-1}
+.lead{text-indent:18%}
+.shelf{grid-template-columns:1fr}.shelf ul{gap:18px 14px}.shelf li{width:74px}.cd{width:72px}
+.tbl{grid-template-columns:1fr}.tbl .th{grid-template-columns:1fr}.tbl .th span:not(:first-child){display:none}.tbl .side{padding:0 0 20px;max-width:none}
+.grp{grid-template-columns:1fr}.grp li{grid-template-columns:1fr auto 54px;gap:10px}
+.discs{margin-top:10px;height:92vw}.disc.sel{width:74vw}.disc.l{left:2%;width:40vw;top:80%}.disc.r{left:98%;width:46vw;top:22%}.loop{width:82vw}
+.typ{grid-template-columns:1fr;padding:48px 16px 56px}.dev{max-width:400px;width:100%;justify-self:center}.typ .res{justify-items:center}
+.story{grid-template-columns:1fr;padding-top:56px}
+#archive .ar-top{grid-template-columns:1fr}
+.blankpg{grid-template-columns:1fr}.blankpg .cd{width:200px}.blankpg .flds{margin-top:32px}
+.nav-in{padding:14px 16px 12px}.tabs{gap:4px 18px}
+}
+@media(prefers-reduced-motion:reduce){.playing .disc .art{animation:none}.disc{transition:none}.stg .line .car{animation:none}}
+.typ>*{min-width:0}
+@media(max-width:820px){.caps{gap:10px;flex-wrap:nowrap}.cap{width:auto;flex:1 1 0;min-width:0}.cap p{font-size:14px}.kb button{font-size:16px}}
+/* ---- 시네마: 레터박스 표지, 듣는 동안 객석 불이 꺼짐, 소리 자막, 끝 자막 ---- */
+body{transition:background-color 1.4s}
+body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;opacity:.07;mix-blend-mode:multiply;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
+main.cutin{animation:cut .7s ease-out}@keyframes cut{from{opacity:0}}
+.cine{background:#0b0a0a;color:#f3f1ec;display:grid}
+.cine .bar{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:0 24px;min-height:9vh;font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:#8d8a86}
+.cine .bar.bot{flex-direction:column;justify-content:center;gap:14px;min-height:17vh;padding:22px 24px 26px;letter-spacing:0;text-transform:none}
+.cine .frame{position:relative;overflow:hidden;aspect-ratio:2.39/1;max-height:66vh;width:100%;background:#fff}
+.cine .frame img{width:100%;height:100%;object-fit:cover;display:block;animation:push 28s ease-in-out infinite alternate;transform-origin:42% 58%}
+@keyframes push{from{transform:scale(1)}to{transform:scale(1.14)}}
+.cine .frame::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 160px 30px rgba(0,0,0,.42);pointer-events:none}
+.cine h1{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);margin:0;text-align:center;font-family:var(--display);font-weight:700;font-size:clamp(34px,6.6vw,104px);line-height:1.12;letter-spacing:.14em;color:#fff;mix-blend-mode:difference;z-index:1}
+.subt{margin:0;text-align:center;font-family:var(--sans);font-size:clamp(15px,1.5vw,21px);line-height:1.5;color:#f3f1ec;text-shadow:0 1px 2px #000;text-wrap:balance}
+.cine .pbtn{background:none;border:1px solid #5a5754;color:#f3f1ec;border-radius:999px}.cine .pbtn:hover{background:#f3f1ec;color:#0b0a0a}
+.lead{padding-top:72px}
+.slate{display:flex;gap:18px;letter-spacing:.22em;padding-bottom:18px;position:relative;z-index:3}
+.cdsec{transition:background-color 1.4s,color 1.4s;padding-bottom:40px}
+.cdsec .cc{position:absolute;left:0;right:0;bottom:4%;z-index:4;opacity:0;transition:opacity .8s;padding:0 16px}
+.playing .cdsec .cc{opacity:1}
+body.dim{background:#0b0a0a}
+body.dim .nav{background:rgba(11,10,10,.9)}body.dim .nav-in{border-color:#2c2a28}body.dim .brand{color:#f3f1ec}body.dim .tabs a{color:#6b6866}body.dim .tabs a[aria-current="page"]{color:#f3f1ec;box-shadow:0 1.5px 0 #f3f1ec}
+.playing .cdsec{background:#0b0a0a;color:#f3f1ec}
+.playing .cred h2{border-color:#f3f1ec}.playing .cred div{border-color:#2c2a28}.playing .cred dt,.playing .slate,.playing .cap .no,.playing .cap button,.playing .playrow .state{color:#8d8a86}
+.playing .loop ellipse{stroke:#f3f1ec}
+.playing .disc.sel .art{box-shadow:0 0 0 1px #000,0 0 120px 10px rgba(255,243,210,.28)}
+.playing .disc.l,.playing .disc.r{opacity:.28}
+.playing .pbtn.dark{background:#f3f1ec;color:#0b0a0a}
+.playing .discs::before{content:"";position:absolute;left:50%;top:50%;width:120vw;height:120%;transform:translate(-50%,-50%);background:radial-gradient(closest-side,rgba(255,243,210,.16),transparent 70%);pointer-events:none}
+.disc.sel .art,.loop ellipse{transition:box-shadow 1.4s,stroke 1.4s}
+/* 끝 자막 */
+.roll{height:min(78vh,720px);overflow:hidden;position:relative;background:#0b0a0a;color:#f3f1ec;-webkit-mask-image:linear-gradient(#0000,#000 14%,#000 86%,#0000);mask-image:linear-gradient(#0000,#000 14%,#000 86%,#0000)}
+.roll dl{margin:0;padding:78vh 24px 30vh;display:grid;gap:34px;animation:roll 46s linear infinite}
+@keyframes roll{to{transform:translateY(-100%)}}
+.roll dl>div{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:baseline}
+.roll dt{text-align:right;font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;color:#8d8a86}
+.roll dd{margin:0;font-family:var(--display);font-size:clamp(16px,1.6vw,21px);line-height:1.6}
+.roll dd i{display:block;width:min(240px,70%);height:1.5em;border-bottom:1px dashed #8d8a86}
+.roll:hover dl{animation-play-state:paused}
+/* 손본 곳 */
+#archive .ar-top,#archive .board,#archive .bd-hint,#archive .tray,#archive .missing,#archive .one-ctl{max-width:none}
+#archive .board .tok span{font-size:30px}
+@media(max-width:820px){.disc.l{left:-2%;width:34vw;top:90%;opacity:.35}.disc.r{left:102%;width:40vw;top:14%;opacity:.35}.discs{height:98vw}
+.cine h1{letter-spacing:.06em}.cine .frame{aspect-ratio:1.6/1}.cine .bar{min-height:7vh;font-size:9px;letter-spacing:.14em}.roll dl>div{gap:14px}}
+@media(prefers-reduced-motion:reduce){.cine .frame img,.roll dl,main.cutin{animation:none}.roll{height:auto;-webkit-mask-image:none;mask-image:none}.roll dl{padding:56px 24px}}
+.cine .frame img{filter:brightness(.46) contrast(1.2)}
+.cine h1{mix-blend-mode:normal;text-shadow:0 2px 30px rgba(0,0,0,.7)}
+.roll{-webkit-mask-image:none;mask-image:none}
+.roll::before,.roll::after{content:"";position:absolute;left:0;right:0;height:18%;z-index:1;pointer-events:none}
+.roll::before{top:0;background:linear-gradient(#0b0a0a,#0b0a0a00)}.roll::after{bottom:0;background:linear-gradient(#0b0a0a00,#0b0a0a)}
+.cine .frame img{filter:none}
+.cine .frame::after{background:radial-gradient(ellipse at center,rgba(0,0,0,.62),rgba(0,0,0,.5) 55%,rgba(0,0,0,.78))}
+#archive{max-width:none;margin:0;padding:0 0 96px}
+#archive .ar-top h2{text-wrap:initial}
+@media(max-width:820px){.discs{margin-top:34px}.disc.r{top:20%}}
+/* 모아 듣기 · 만든 사람들: 뜻이 바로 읽히게 */
+#archive .ar-top{align-items:start}
+.how{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px;font-size:15px;max-width:420px}
+.how li{display:flex;gap:12px;align-items:baseline}.how b{flex:none;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ink);display:inline-grid;place-items:center;font:500 12px var(--mono)}
+.empty{margin:48px 24px 0;padding:56px 24px;border:1.5px dashed #a9a7a4;display:grid;gap:18px;justify-items:center;text-align:center}.empty p{margin:0;font-size:18px}
+#archive .bd-hint{font-size:13px;color:var(--soft);padding-top:10px;display:block}
+.lab3{margin:28px 24px 0;font-size:13px;font-weight:500}
+#archive .tray{padding-top:12px}
+#archive .missing{border:0}
+[hidden]{display:none !important}
+.nx-h{padding-top:48px;padding-bottom:28px}
+.blsub{margin:18px 0 0;font-size:15px;line-height:1.7;color:var(--soft);max-width:30em}
+.blankpg .flds{margin-top:44px}
+.roll dl{padding-top:14vh}
+
+/* 방법과 곁에 둔 작업들 */
+.mth{display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,72px);padding-top:72px;padding-bottom:40px;border-top:1px solid var(--ink);margin-top:56px}
+.mth h3{font-family:var(--display);font-size:clamp(24px,2.6vw,34px);font-weight:700;margin:0 0 22px;letter-spacing:-.01em}
+.mth ol,.mth ul{list-style:none;margin:0;padding:0}
+.mth ol{counter-reset:m}.mth ol li{counter-increment:m;display:block;position:relative;padding:14px 0 14px 2.4em;border-top:1px solid #0002;font-size:15px;line-height:1.7}
+.mth ol li::before{content:counter(m);position:absolute;left:0;top:19px;font-family:var(--mono);font-size:11px;color:var(--soft)}
+.mth ol li b{display:block;font-size:16px}
+.mth-one{margin:26px 0 0;font-family:var(--display);font-size:clamp(18px,1.8vw,22px);line-height:1.6;font-weight:700}
+.mth-sub{margin:-8px 0 14px;font-size:14px;color:var(--soft);line-height:1.6}
+.mth ul li{padding:14px 0;border-top:1px solid #0002;display:grid;gap:4px}
+.mth ul a{font-family:var(--display);font-size:18px;font-weight:700;color:inherit;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.mth ul a:hover{text-decoration-thickness:2px}.mth ul span{font-size:14px;color:var(--soft);line-height:1.6}
+@media(max-width:760px){.mth{grid-template-columns:1fr;padding-top:48px}}
+
+/* 덜어내기: 손글씨와 자판 모형을 걷어내고 라디오 줄을 더함 */
+:root{--hand:var(--display)}
+.shelf{display:none}
+.shelf li.kept .nm{font-size:15px}.grp li.kept .nm{font-size:20px;font-weight:700}.grp.bl .kd{font-size:17px;color:#a9a7a4}
+.disc.kept .tag{font-size:clamp(18px,2.2vw,32px);font-weight:700;padding:4px 16px 6px}
+.story .ask p{font-size:clamp(24px,2.8vw,40px);line-height:1.45;font-weight:700}
+.blankpg .bl{font-size:clamp(32px,4.2vw,58px);transform:none;color:var(--ink);font-weight:700;line-height:1.2}
+.typ{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center}
+.kb,.dev .cnt,.stg .bar,.stg .head,.stg::before{display:none}
+.dev{background:none;border:0;border-radius:0;padding:0;overflow:visible;max-width:none}
+.stg{margin:0;height:150px;border-radius:0;background:none;border-top:1px solid #3a3735;border-bottom:1px solid #3a3735}
+.stg .line{top:50px;color:#f3f1ec;font-family:var(--display);font-size:clamp(26px,3vw,38px);letter-spacing:.04em}
+.stg .line .car{background:#f3f1ec}.stg .line .rest{opacity:.28}
+.stg .line.done{font-size:clamp(26px,3vw,38px);top:50px;font-weight:700}
+.typ .res{grid-column:2;align-self:start}.typ .res .hw{display:none}
+.typ .alt{border:1px solid #f3f1ec;padding:11px 18px;color:#f3f1ec;text-decoration:none;font-size:13px}
+.typ .alt:hover{background:#f3f1ec;color:#141312}
+.radio{margin:56px 24px 0;padding:18px 0;border-top:1px solid var(--ink);border-bottom:1px solid var(--ink);display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;gap:24px;align-items:center}
+.radio .rlab{letter-spacing:.2em}
+.nbtn{display:inline-flex;gap:10px;align-items:center;border:1px solid var(--ink);background:none;color:var(--ink);font:13px var(--sans);padding:10px 16px;cursor:pointer;white-space:nowrap}
+.nbtn i{font-style:normal;font-size:10px}.nbtn:hover,.radio.on .nbtn{background:var(--ink);color:#f3f1ec}
+.nline{margin:0;font-family:var(--display);font-size:clamp(16px,1.6vw,20px);line-height:1.6}
+.radio.on .nline{font-weight:700}
+.ntag{text-align:right}
+@media(max-width:820px){.typ{grid-template-columns:1fr}.typ .res{grid-column:1}.radio{grid-template-columns:auto 1fr;margin:40px 16px 0;gap:12px 16px}.nline{grid-column:1/-1}.ntag{grid-column:1/-1;text-align:left}}
+
+/* 외규장각: 걸어 들어간 순서 */
+.walk{margin:88px 24px 0;padding-top:40px;border-top:1px solid var(--ink)}
+.walk-h{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,72px);align-items:end;margin-bottom:32px}
+.walk h3{font-family:var(--display);font-size:clamp(24px,2.6vw,34px);font-weight:700;margin:0;letter-spacing:-.01em}
+.walk-h p{margin:0;font-size:14px;line-height:1.7;color:var(--soft);max-width:34em}
+.walk figure{margin:0}.walk img{display:block;width:100%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.06);background:#ddd}
+.walk .wlead img{aspect-ratio:16/8}
+.walk figcaption{display:flex;gap:12px;align-items:baseline;padding-top:10px;font-size:13px;line-height:1.6}
+.walk figcaption .mono{flex:none}
+.walk .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:28px 20px;margin-top:28px}
+.walk .grid img{aspect-ratio:4/3}
+.walk .read{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,72px);margin-top:72px;padding-top:32px;border-top:1px solid #0002}
+.walk .read ul{list-style:none;margin:0;padding:0}.walk .read li{padding:14px 0;border-top:1px solid #0002;font-size:15px;line-height:1.7}
+.walk .read li:first-child{border-top:0;padding-top:0}.walk .read li b{display:block;font-size:16px}
+.walk .read>.mono{grid-column:2}
+@media(max-width:760px){.walk{margin:56px 16px 0}.walk-h,.walk .read{grid-template-columns:1fr}.walk .grid{grid-template-columns:1fr 1fr;gap:20px 12px}.walk .wlead img{aspect-ratio:4/3}.walk .read>.mono{grid-column:1}}
+
+/* 담은 방식 표시는 만든 사람들 쪽 한 곳에만 */
+.grp:not(.bl) li .kd{visibility:hidden}
+
+/* v4: Pretendard 한 가지 글꼴, 장식 덜어내기, 연구 노트 */
+:root{--sans:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;--display:var(--sans);--mono:var(--sans);--type:var(--sans);--hand:var(--sans)}
+body{font-family:var(--sans);letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+.mono{font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.cine h1,.big,.mth h3,.walk h3{font-weight:700;letter-spacing:-.035em}
+.disc .tag,.typ .res .hw,.blankpg .bl{transform:translate(-50%,-50%)}
+.typ .res .hw,.blankpg .bl{transform:none}
+.grp li.kept .nm,.shelf li.kept .nm,.stg .line.done,.disc.kept .tag,.typ .res .hw{font-weight:700;letter-spacing:-.03em}
+.grp li.kept .nm{font-size:22px}.stg .line.done{font-size:40px;top:74px}.typ .res .hw{font-size:38px;min-height:40px}
+.disc.kept .tag{font-size:clamp(20px,2.4vw,36px);padding:4px 16px 6px}
+.blankpg .bl{font-size:clamp(30px,4vw,54px);font-weight:700;letter-spacing:-.03em;color:var(--ink)}
+.grp.bl .kd{font-size:16px}
+.stg .line{font-weight:500;letter-spacing:0}
+.rs{padding-top:56px;padding-bottom:8px;margin-top:56px;border-top:1px solid var(--ink)}
+.rs-top{margin-top:0;display:grid;grid-template-columns:1fr 1fr;gap:clamp(28px,5vw,72px);align-items:start}
+.rs h3{font-size:clamp(22px,2.4vw,30px);font-weight:700;letter-spacing:-.03em;margin:0 0 20px}
+.rs-one{margin:0;font-size:clamp(24px,3vw,40px);line-height:1.3;font-weight:700;letter-spacing:-.035em;text-wrap:balance}
+.rs-txt p,.rs-sub{margin:0 0 14px;font-size:16px;line-height:1.75;max-width:40em}
+.rs-sub{color:var(--soft);margin-bottom:28px}
+.rs-pdf{display:inline-block;margin-top:10px;padding:11px 18px;background:var(--ink);color:#fff;border-radius:4px;font-size:14px;font-weight:500;text-decoration:none}
+.rs-3{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(20px,3vw,40px)}
+.rs-3>div{border-top:1px solid #0002;padding-top:16px}.rs-3 b,.rs-2 b{display:block;font-size:17px;margin-bottom:12px}
+.rs-3 dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px;line-height:1.6}.rs-3 dt{color:var(--soft);white-space:nowrap}.rs-3 dd{margin:0}
+.rs-3 p{margin:16px 0 0;font-size:16px;line-height:1.5;font-weight:600}
+.rs-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:20px;counter-reset:s}
+.rs-steps li{counter-increment:s;display:grid;gap:6px;align-content:start;font-size:14px;line-height:1.6}
+.rs-steps img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#f4f3f0;display:block;margin-bottom:6px}
+.rs-steps b:before{content:counter(s) ". ";color:var(--soft);font-weight:400}.rs-steps span{color:var(--soft)}
+.rs-spec{margin:0 0 36px;max-width:900px}.rs-spec img,.rs-wave img{width:100%;display:block}
+.rs figcaption{font-size:14px;line-height:1.6;color:var(--soft);padding-top:10px}
+.rs-meas{list-style:none;margin:0;padding:0;max-width:900px;font-size:14px}
+.rs-meas li{display:grid;grid-template-columns:7em minmax(80px,1fr) repeat(4,4.6em);gap:14px;align-items:center;padding:11px 0;border-top:1px solid #0002}
+.rs-meas li.h{border-top:0;font-size:12px;color:var(--soft);padding-top:0}
+.rs-meas .nm{font-weight:600}.rs-meas .n{text-align:right;font-variant-numeric:tabular-nums}
+.rs-meas .bar{display:flex;height:10px;gap:2px}.rs-meas .bar i{display:block;min-width:2px;background:var(--ink)}.rs-meas .bar i:nth-child(2){background:#8d8a86}.rs-meas .bar i:nth-child(3){background:#cfccc6}
+.rs-fine{margin:14px 0 0;font-size:13px;line-height:1.6;color:var(--soft)}
+.rs-wave{margin-top:28px;max-width:900px;border-top:1px solid #0002}.rs-wave summary{cursor:pointer;padding:14px 0;font-size:15px;font-weight:600}
+.rs-wave figure{margin:22px 0 0}.rs-wave figcaption b{color:var(--ink);margin-right:10px}
+.rs-2{display:grid;grid-template-columns:1fr 1fr;gap:28px clamp(28px,5vw,72px)}.rs-2>div{border-top:1px solid #0002;padding-top:16px}.rs-2 p{margin:0;font-size:15px;line-height:1.75;max-width:36em}
+.rs-lim{list-style:none;margin:0;padding:0;max-width:44em}.rs-lim li{padding:13px 0;border-top:1px solid #0002;font-size:15px;line-height:1.6}
+#research .mth{margin-top:56px;padding-top:56px}
+@media(max-width:760px){.rs-top,.rs-3,.rs-2{grid-template-columns:1fr}.rs-steps{grid-template-columns:1fr 1fr}
+.rs-meas li{grid-template-columns:5.2em 1fr 3.4em;gap:10px}.rs-meas li>.n:nth-child(3),.rs-meas li>.n:nth-child(4),.rs-meas li>.n:nth-child(5){display:none}}
+</style></head><body>
+<nav class="nav" aria-label="쪽 이동"><div class="nav-in">
+  <a class="brand" href="#index">사라지기 전에 듣는 강화°</a>
+  <div class="tabs"><a href="#index" data-to="index">색인</a><a href="#dolmen" data-to="dolmen">지석묘</a><a href="#hwamunseok" data-to="hwamunseok">화문석</a><a href="#oegyujanggak" data-to="oegyujanggak">외규장각</a><a href="#archive" data-to="archive">모아 듣기 <span class="cnt mono" id="navCnt">0/7</span></a><a href="#research" data-to="research">연구</a><a href="#next" data-to="next">만든 사람들</a></div>
+</div></nav>
+<main>
+<section class="page" id="index" data-page="index">
+  <div class="cine">
+    <div class="bar top"><span>듣는기억연구소</span><span>2026 청년인문실험</span></div>
+    <div class="frame"><img src="dolmen.png" alt="부근리 지석묘를 펜 선으로 옮긴 그림"><h1>사라지기 전에<br>듣는 강화</h1></div>
+    <div class="bar bot"><p class="subt">글씨는 누군가 따라 쓸 때만 다음 장으로 넘어갑니다</p><a class="pbtn" href="#dolmen"><i>▶</i>첫 소리부터 듣기</a></div>
+  </div>
+  <p class="lead">우리는 강화의 세 자리를 걸으며 들었습니다. 돌은 남았지만 세운 사람들의 말은 남지 않았고, 자리를 짜던 손의 소리도 이제는 나지 않았습니다. 사라진 소리를 떠올려 일곱 장으로 옮겼습니다. 듣는 사람이 받아 적어야 다음으로 이어집니다.</p>
+  <p class="by mono">듣는기억연구소 · 박단비 윤승민 박선주 · 2026 청년인문실험</p>
+  <div class="shelf"><h3>일곱 장과 빈 한 장</h3><ul><li data-rec="dolmen_0.mp3"><a href="#dolmen"><span class="cd" style="background-image:url(dolmen.png)"></span><span class="nm">낮은 소리</span></a></li><li data-rec="dolmen_1.mp3"><a href="#dolmen"><span class="cd" style="background-image:url(dolmen.png)"></span><span class="nm">가운데 소리</span></a></li><li data-rec="dolmen_2.mp3"><a href="#dolmen"><span class="cd" style="background-image:url(dolmen.png)"></span><span class="nm">높은 소리</span></a></li><li data-rec="hwamun_0.mp3"><a href="#hwamunseok"><span class="cd" style="background-image:url(hwamun.png)"></span><span class="nm">고드랫돌</span></a></li><li data-rec="hwamun_1.mp3"><a href="#hwamunseok"><span class="cd" style="background-image:url(hwamun.png)"></span><span class="nm">빈 전시실</span></a></li><li data-rec="oegyu_0.mp3"><a href="#oegyujanggak"><span class="cd" style="background-image:url(oegyu.png)"></span><span class="nm">바람</span></a></li><li data-rec="oegyu_1.mp3"><a href="#oegyujanggak"><span class="cd" style="background-image:url(oegyu.png)"></span><span class="nm">책장</span></a></li><li class="bl"><a href="#next"><span class="cd blank"></span><span class="nm">비워 둡니다</span></a></li></ul></div>
+  <div class="tbl">
+    <div class="th"><span>소리 목록</span><span>자리</span><span>이름</span><span></span><span>길이</span></div>
+    <div class="side"><p>강화의 세 자리에서 일곱 소리를 옮겼습니다.</p><p>소리가 흐르는 동안 이름이 지워집니다. 받아 적은 이름만 여기 남습니다.</p><p>마지막 한 줄은 비워 둡니다.</p></div>
+    <div><div class="grp"><a href="#dolmen">부근리 지석묘</a><ul><li data-rec="dolmen_0.mp3"><span class="nm">낮은 소리</span><span class="kd">현장 녹음</span><span class="ln">26초</span></li><li data-rec="dolmen_1.mp3"><span class="nm">가운데 소리</span><span class="kd">현장 녹음</span><span class="ln">26초</span></li><li data-rec="dolmen_2.mp3"><span class="nm">높은 소리</span><span class="kd">현장 녹음</span><span class="ln">26초</span></li></ul></div><div class="grp"><a href="#hwamunseok">화문석문화관</a><ul><li data-rec="hwamun_0.mp3"><span class="nm">고드랫돌</span><span class="kd">다시 만든 소리</span><span class="ln">40초</span></li><li data-rec="hwamun_1.mp3"><span class="nm">빈 전시실</span><span class="kd">다시 만든 소리</span><span class="ln">40초</span></li></ul></div><div class="grp"><a href="#oegyujanggak">외규장각</a><ul><li data-rec="oegyu_0.mp3"><span class="nm">바람</span><span class="kd">다시 만든 소리</span><span class="ln">40초</span></li><li data-rec="oegyu_1.mp3"><span class="nm">책장</span><span class="kd">다시 만든 소리</span><span class="ln">40초</span></li></ul></div><div class="grp bl"><span>아직 가지 않은 자리</span><ul><li><span class="nm"><i></i></span><span class="kd">비워 둡니다</span><span class="ln">—</span></li></ul></div></div>
+  </div>
+  <p class="fine3">그림은 현장 사진을 컴퓨터로 펜 선처럼 옮겼습니다. 받아 적은 이름은 보는 사람의 기기에 저장됩니다.</p>
+</section>
+
+<section class="page place" id="dolmen" data-page="dolmen">
+  <div class="cdsec">
+    <div class="slate mono">SCENE 01<span>BUGEUN-RI DOLMEN</span></div>
+    <div class="cred"><h2></h2><dl><div><dt>담은 곳</dt><dd>부근리 지석묘</dd></div><div hidden><dt>담은 방식</dt><dd class="c-kind"></dd></div><div><dt>길이</dt><dd class="c-len"></dd></div><div><dt>번호</dt><dd class="c-no"></dd></div><div><dt>사라진 것</dt><dd>세운 사람들의 말</dd></div></dl></div>
+    <div class="discs"><button type="button" class="disc" data-rec="dolmen_0.mp3" aria-pressed="false" aria-label="GH-01-A 낮은 소리"><span class="art" style="background-image:url(dolmen.png);background-position:center"></span><span class="tag"><span class="c">낮</span><span class="c">은</span><span class="c"> </span><span class="c">소</span><span class="c">리</span></span></button><button type="button" class="disc" data-rec="dolmen_1.mp3" aria-pressed="false" aria-label="GH-01-B 가운데 소리"><span class="art" style="background-image:url(dolmen.png);background-position:30% 60%"></span><span class="tag"><span class="c">가</span><span class="c">운</span><span class="c">데</span><span class="c"> </span><span class="c">소</span><span class="c">리</span></span></button><button type="button" class="disc" data-rec="dolmen_2.mp3" aria-pressed="false" aria-label="GH-01-C 높은 소리"><span class="art" style="background-image:url(dolmen.png);background-position:70% 40%"></span><span class="tag"><span class="c">높</span><span class="c">은</span><span class="c"> </span><span class="c">소</span><span class="c">리</span></span></button><svg class="loop" viewBox="0 0 640 640" aria-hidden="true"><ellipse cx="322" cy="322" rx="306" ry="300" stroke-width="2.5" transform="rotate(-4 320 320)"/><ellipse cx="326" cy="318" rx="313" ry="302" stroke-width="1.2" transform="rotate(5 320 320)"/></svg><p class="subt cc" aria-hidden="true"></p></div>
+    <div class="caps"><div class="cap" data-rec="dolmen_0.mp3"><span class="no">GH-01-A</span><p>300Hz 아래</p><button type="button" class="mute" aria-pressed="true">켜짐 · 끄기</button></div><div class="cap" data-rec="dolmen_1.mp3"><span class="no">GH-01-B</span><p>300Hz~2kHz</p><button type="button" class="mute" aria-pressed="true">켜짐 · 끄기</button></div><div class="cap" data-rec="dolmen_2.mp3"><span class="no">GH-01-C</span><p>2kHz 위</p><button type="button" class="mute" aria-pressed="true">켜짐 · 끄기</button></div></div>
+    <div class="playrow"><button type="button" class="pbtn dark play" aria-pressed="false"><i>▶</i><span class="pt">듣기</span></button><span class="state" role="status">아직 듣지 않았습니다</span></div>
+  </div>
+  <div class="radio" data-nar="dolmen"><span class="rlab mono">RADIO</span><button type="button" class="nbtn" aria-pressed="false"><i>▶</i><span>내레이션 듣기</span></button><p class="nline" aria-live="polite">이 자리의 이야기를 읽어 드립니다.</p><span class="ntag mono">AI 합성 음성 · 사람이 녹음한 목소리가 아닙니다</span></div>
+  <div class="typ">
+    <div class="tx"><h3 class="big">지워지기 전에<br>받아 적습니다</h3>
+      <p>자판으로 이름을 한 자씩 따라 치면 남습니다. 자판이 없으면 아래 단추를 누르세요.</p>
+      <dl><div><dt>고른 소리</dt><dd class="tnow"></dd></div><div><dt>남은 시간</dt><dd class="tleft">—</dd></div><div><dt>따라 친 글자</dt><dd class="tcnt"></dd></div></dl>
+      <button type="button" class="alt">받아 적기</button></div>
+    <div class="dev"><div class="cnt"><span>←</span><span></span></div><div class="stg"><div class="line" aria-live="polite"></div><div class="bar"></div><div class="head"></div></div><div class="kb" role="group" aria-label="따라 치는 자판"><div class="sug"><span></span><span></span></div>
+      <div class="row"><button type="button" data-j="ㅂ">ㅂ</button><button type="button" data-j="ㅈ">ㅈ</button><button type="button" data-j="ㄷ">ㄷ</button><button type="button" data-j="ㄱ">ㄱ</button><button type="button" data-j="ㅅ">ㅅ</button><button type="button" data-j="ㅛ">ㅛ</button><button type="button" data-j="ㅕ">ㅕ</button><button type="button" data-j="ㅑ">ㅑ</button><button type="button" data-j="ㅐ">ㅐ</button><button type="button" data-j="ㅔ">ㅔ</button></div><div class="row"><button type="button" data-j="ㅁ">ㅁ</button><button type="button" data-j="ㄴ">ㄴ</button><button type="button" data-j="ㅇ">ㅇ</button><button type="button" data-j="ㄹ">ㄹ</button><button type="button" data-j="ㅎ">ㅎ</button><button type="button" data-j="ㅗ">ㅗ</button><button type="button" data-j="ㅓ">ㅓ</button><button type="button" data-j="ㅏ">ㅏ</button><button type="button" data-j="ㅣ">ㅣ</button></div><div class="row"><button type="button" class="fn" disabled aria-hidden="true">⇧</button><button type="button" data-j="ㅋ">ㅋ</button><button type="button" data-j="ㅌ">ㅌ</button><button type="button" data-j="ㅊ">ㅊ</button><button type="button" data-j="ㅍ">ㅍ</button><button type="button" data-j="ㅠ">ㅠ</button><button type="button" data-j="ㅜ">ㅜ</button><button type="button" data-j="ㅡ">ㅡ</button><button type="button" class="fn bs" aria-label="지우기">⌫</button></div>
+      <div class="row"><button type="button" class="wide" disabled aria-hidden="true">123</button><button type="button" class="sp" disabled aria-hidden="true">받아 적기</button><button type="button" class="wide" disabled aria-hidden="true">↵</button></div></div></div>
+    <div class="res"><div class="hw"></div><span class="mono"></span></div>
+  </div>
+  <div class="story">
+    <div class="ask"><p>이 돌을 세운 사람들은 어떤 소리를 들으며 일했을까?</p></div>
+    <div><p class="note">청동기 시대의 돌. 덮개돌만 약 53톤이고, 강화에는 이런 고인돌이 157기 보고되어 있습니다. 돌은 수천 년을 남았지만 세운 사람들의 말은 한마디도 남지 않았습니다. 여기 적어 두는 것은 돌 둘레에서 녹음한 25초입니다. 하나의 녹음을 세 음역으로 나눠 적었습니다.</p><ul><li>덮개돌 길이 6.5m, 너비 5.2m. 전체 높이 2.6m</li><li>탁자식. 땅 위에 책상처럼 세운 고인돌</li><li>2000년 12월 2일, 고창·화순과 함께 유네스코 세계유산</li></ul></div>
+  </div>
+</section>
+<section class="page place" id="hwamunseok" data-page="hwamunseok">
+  <div class="cdsec">
+    <div class="slate mono">SCENE 02<span>HWAMUNSEOK CENTER</span></div>
+    <div class="cred"><h2></h2><dl><div><dt>담은 곳</dt><dd>화문석문화관</dd></div><div hidden><dt>담은 방식</dt><dd class="c-kind"></dd></div><div><dt>길이</dt><dd class="c-len"></dd></div><div><dt>번호</dt><dd class="c-no"></dd></div><div><dt>사라진 것</dt><dd>고드랫돌 부딪는 소리</dd></div></dl></div>
+    <div class="discs"><button type="button" class="disc" data-rec="hwamun_0.mp3" aria-pressed="false" aria-label="GH-02-A 고드랫돌"><span class="art" style="background-image:url(hwamun.png);background-position:center"></span><span class="tag"><span class="c">고</span><span class="c">드</span><span class="c">랫</span><span class="c">돌</span></span></button><button type="button" class="disc" data-rec="hwamun_1.mp3" aria-pressed="false" aria-label="GH-02-B 빈 전시실"><span class="art" style="background-image:url(hwamun.png);background-position:30% 60%"></span><span class="tag"><span class="c">빈</span><span class="c"> </span><span class="c">전</span><span class="c">시</span><span class="c">실</span></span></button><svg class="loop" viewBox="0 0 640 640" aria-hidden="true"><ellipse cx="322" cy="322" rx="306" ry="300" stroke-width="2.5" transform="rotate(-4 320 320)"/><ellipse cx="326" cy="318" rx="313" ry="302" stroke-width="1.2" transform="rotate(5 320 320)"/></svg><p class="subt cc" aria-hidden="true"></p></div>
+    <div class="caps"><div class="cap" data-rec="hwamun_0.mp3"><span class="no">GH-02-A</span><p>짜다가 느려지고 멈춤</p><button type="button" class="mute" aria-pressed="true">켜짐 · 끄기</button></div><div class="cap" data-rec="hwamun_1.mp3"><span class="no">GH-02-B</span><p>멈춘 뒤에 남는 공기</p><button type="button" class="mute" aria-pressed="true">켜짐 · 끄기</button></div></div>
+    <div class="playrow"><button type="button" class="pbtn dark play" aria-pressed="false"><i>▶</i><span class="pt">듣기</span></button><span class="state" role="status">아직 듣지 않았습니다</span></div>
+  </div>
+  <div class="radio" data-nar="hwamunseok"><span class="rlab mono">RADIO</span><button type="button" class="nbtn" aria-pressed="false"><i>▶</i><span>내레이션 듣기</span></button><p class="nline" aria-live="polite">이 자리의 이야기를 읽어 드립니다.</p><span class="ntag mono">AI 합성 음성 · 사람이 녹음한 목소리가 아닙니다</span></div>
+  <div class="typ">
+    <div class="tx"><h3 class="big">지워지기 전에<br>받아 적습니다</h3>
+      <p>자판으로 이름을 한 자씩 따라 치면 남습니다. 자판이 없으면 아래 단추를 누르세요.</p>
+      <dl><div><dt>고른 소리</dt><dd class="tnow"></dd></div><div><dt>남은 시간</dt><dd class="tleft">—</dd></div><div><dt>따라 친 글자</dt><dd class="tcnt"></dd></div></dl>
+      <button type="button" class="alt">받아 적기</button></div>
+    <div class="dev"><div class="cnt"><span>←</span><span></span></div><div class="stg"><div class="line" aria-live="polite"></div><div class="bar"></div><div class="head"></div></div><div class="kb" role="group" aria-label="따라 치는 자판"><div class="sug"><span></span><span></span></div>
+      <div class="row"><button type="button" data-j="ㅂ">ㅂ</button><button type="button" data-j="ㅈ">ㅈ</button><button type="button" data-j="ㄷ">ㄷ</button><button type="button" data-j="ㄱ">ㄱ</button><button type="button" data-j="ㅅ">ㅅ</button><button type="button" data-j="ㅛ">ㅛ</button><button type="button" data-j="ㅕ">ㅕ</button><button type="button" data-j="ㅑ">ㅑ</button><button type="button" data-j="ㅐ">ㅐ</button><button type="button" data-j="ㅔ">ㅔ</button></div><div class="row"><button type="button" data-j="ㅁ">ㅁ</button><button type="button" data-j="ㄴ">ㄴ</button><button type="button" data-j="ㅇ">ㅇ</button><button type="button" data-j="ㄹ">ㄹ</button><button type="button" data-j="ㅎ">ㅎ</button><button type="button" data-j="ㅗ">ㅗ</button><button type="button" data-j="ㅓ">ㅓ</button><button type="button" data-j="ㅏ">ㅏ</button><button type="button" data-j="ㅣ">ㅣ</button></div><div class="row"><button type="button" class="fn" disabled aria-hidden="true">⇧</button><button type="button" data-j="ㅋ">ㅋ</button><button type="button" data-j="ㅌ">ㅌ</button><button type="button" data-j="ㅊ">ㅊ</button><button type="button" data-j="ㅍ">ㅍ</button><button type="button" data-j="ㅠ">ㅠ</button><button type="button" data-j="ㅜ">ㅜ</button><button type="button" data-j="ㅡ">ㅡ</button><button type="button" class="fn bs" aria-label="지우기">⌫</button></div>
+      <div class="row"><button type="button" class="wide" disabled aria-hidden="true">123</button><button type="button" class="sp" disabled aria-hidden="true">받아 적기</button><button type="button" class="wide" disabled aria-hidden="true">↵</button></div></div></div>
+    <div class="res"><div class="hw"></div><span class="mono"></span></div>
+  </div>
+  <div class="story">
+    <div class="ask"><p>할머니의 할머니는 어떤 소리를 내며 자리를 짰을까?</p></div>
+    <div><p class="note">화문석은 왕골을 고드랫돌에 걸어 한 올씩 엮는 자리입니다. 한 장에 육십만 번이 넘는 손길이 든다고 합니다. 문화관 전시실에서 그 손길은 모형과 패널로 서 있었고, 돌 부딪는 소리는 나지 않았습니다. 교동에서 짜던 자리 등메는 이미 구전으로만 전해집니다. 그래서 이 소리는 자료에 기대어 다시 만들어 적어 둡니다.</p><ul><li>강화는 39년 동안 고려의 수도. 화문석은 왕실과 관료를 위해 만들어짐</li><li>등메: 교동에서 은경밀직법으로 짜던 자리. 구전으로만 전해짐</li><li>전시 유물은 사진 촬영 금지. 입구와 패널만 기록함</li></ul></div>
+  </div>
+</section>
+<section class="page place" id="oegyujanggak" data-page="oegyujanggak">
+  <div class="cdsec">
+    <div class="slate mono">SCENE 03<span>OEGYUJANGGAK</span></div>
+    <div class="cred"><h2></h2><dl><div><dt>담은 곳</dt><dd>외규장각</dd></div><div hidden><dt>담은 방식</dt><dd class="c-kind"></dd></div><div><dt>길이</dt><dd class="c-len"></dd></div><div><dt>번호</dt><dd class="c-no"></dd></div><div><dt>사라진 것</dt><dd>책이 있던 방의 소리</dd></div></dl></div>
+    <div class="discs"><button type="button" class="disc" data-rec="oegyu_0.mp3" aria-pressed="false" aria-label="GH-03-A 바람"><span class="art" style="background-image:url(oegyu.png);background-position:center"></span><span class="tag"><span class="c">바</span><span class="c">람</span></span></button><button type="button" class="disc" data-rec="oegyu_1.mp3" aria-pressed="false" aria-label="GH-03-B 책장"><span class="art" style="background-image:url(oegyu.png);background-position:30% 60%"></span><span class="tag"><span class="c">책</span><span class="c">장</span></span></button><svg class="loop" viewBox="0 0 640 640" aria-hidden="true"><ellipse cx="322" cy="322" rx="306" ry="300" stroke-width="2.5" transform="rotate(-4 320 320)"/><ellipse cx="326" cy="318" rx="313" ry="302" stroke-width="1.2" transform="rotate(5 320 320)"/></svg><p class="subt cc" aria-hidden="true"></p></div>
+    <div class="caps"><div class="cap" data-rec="oegyu_0.mp3"><span class="no">GH-03-A</span><p>처음부터 끝까지</p><button type="button" class="mute" aria-pressed="true">켜짐 · 끄기</button></div><div class="cap" data-rec="oegyu_1.mp3"><span class="no">GH-03-B</span><p>앞에서 세 번, 끝에서 세 번</p><button type="button" class="mute" aria-pressed="true">켜짐 · 끄기</button></div></div>
+    <div class="playrow"><button type="button" class="pbtn dark play" aria-pressed="false"><i>▶</i><span class="pt">듣기</span></button><span class="state" role="status">아직 듣지 않았습니다</span></div>
+  </div>
+  <div class="radio" data-nar="oegyujanggak"><span class="rlab mono">RADIO</span><button type="button" class="nbtn" aria-pressed="false"><i>▶</i><span>내레이션 듣기</span></button><p class="nline" aria-live="polite">이 자리의 이야기를 읽어 드립니다.</p><span class="ntag mono">AI 합성 음성 · 사람이 녹음한 목소리가 아닙니다</span></div>
+  <div class="typ">
+    <div class="tx"><h3 class="big">지워지기 전에<br>받아 적습니다</h3>
+      <p>자판으로 이름을 한 자씩 따라 치면 남습니다. 자판이 없으면 아래 단추를 누르세요.</p>
+      <dl><div><dt>고른 소리</dt><dd class="tnow"></dd></div><div><dt>남은 시간</dt><dd class="tleft">—</dd></div><div><dt>따라 친 글자</dt><dd class="tcnt"></dd></div></dl>
+      <button type="button" class="alt">받아 적기</button></div>
+    <div class="dev"><div class="cnt"><span>←</span><span></span></div><div class="stg"><div class="line" aria-live="polite"></div><div class="bar"></div><div class="head"></div></div><div class="kb" role="group" aria-label="따라 치는 자판"><div class="sug"><span></span><span></span></div>
+      <div class="row"><button type="button" data-j="ㅂ">ㅂ</button><button type="button" data-j="ㅈ">ㅈ</button><button type="button" data-j="ㄷ">ㄷ</button><button type="button" data-j="ㄱ">ㄱ</button><button type="button" data-j="ㅅ">ㅅ</button><button type="button" data-j="ㅛ">ㅛ</button><button type="button" data-j="ㅕ">ㅕ</button><button type="button" data-j="ㅑ">ㅑ</button><button type="button" data-j="ㅐ">ㅐ</button><button type="button" data-j="ㅔ">ㅔ</button></div><div class="row"><button type="button" data-j="ㅁ">ㅁ</button><button type="button" data-j="ㄴ">ㄴ</button><button type="button" data-j="ㅇ">ㅇ</button><button type="button" data-j="ㄹ">ㄹ</button><button type="button" data-j="ㅎ">ㅎ</button><button type="button" data-j="ㅗ">ㅗ</button><button type="button" data-j="ㅓ">ㅓ</button><button type="button" data-j="ㅏ">ㅏ</button><button type="button" data-j="ㅣ">ㅣ</button></div><div class="row"><button type="button" class="fn" disabled aria-hidden="true">⇧</button><button type="button" data-j="ㅋ">ㅋ</button><button type="button" data-j="ㅌ">ㅌ</button><button type="button" data-j="ㅊ">ㅊ</button><button type="button" data-j="ㅍ">ㅍ</button><button type="button" data-j="ㅠ">ㅠ</button><button type="button" data-j="ㅜ">ㅜ</button><button type="button" data-j="ㅡ">ㅡ</button><button type="button" class="fn bs" aria-label="지우기">⌫</button></div>
+      <div class="row"><button type="button" class="wide" disabled aria-hidden="true">123</button><button type="button" class="sp" disabled aria-hidden="true">받아 적기</button><button type="button" class="wide" disabled aria-hidden="true">↵</button></div></div></div>
+    <div class="res"><div class="hw"></div><span class="mono"></span></div>
+  </div>
+  <div class="story">
+    <div class="ask"><p>빼앗긴 책이 돌아오는 데 왜 145년이나 걸렸을까?</p></div>
+    <div><p class="note">1782년 정조의 명으로 세운 왕실 도서관입니다. 1866년 프랑스군이 의궤를 비롯한 340여 책을 가져가고 건물에 불을 질렀습니다. 의궤 297책은 145년 만인 2011년에 돌아왔고, 지금 건물은 2003년에 다시 지은 것입니다. 책장이 넘어가던 방의 소리는 남아 있지 않아, 책장과 빈 바람을 다시 만들어 적어 둡니다.</p><ul><li>처음 형지안에는 762종 4,892책. 철종 때는 약 6천 권</li><li>로즈 제독의 보고: 큰 책 300권, 작은 책 9권, 지도 1점, 족자 7점</li><li>1975년 박병선 박사가 프랑스에서 확인. 2011년 5월 27일 귀환 완료</li></ul></div>
+  </div>
+  <div class="walk">
+    <div class="walk-h"><h3>걸어 들어간 순서</h3><p>고려궁지 계단을 올라 외규장각 안까지, 그날 찍은 사진을 걸은 차례대로 놓았습니다.</p></div>
+    <figure class="wlead"><img src="oe_1.jpg" alt="단청을 올린 외규장각 정면" loading="lazy"><figcaption><span class="mono">04</span>다시 지은 외규장각. 1995년부터 2001년까지 터를 발굴하고 2003년에 복원했습니다.</figcaption></figure>
+    <div class="grid">
+      <figure><img src="oe_2.jpg" alt="문으로 오르는 돌계단" loading="lazy"><figcaption><span class="mono">01</span>고려궁지로 오르는 계단</figcaption></figure>
+      <figure><img src="oe_3.jpg" alt="마른 잔디 너머로 보이는 외규장각" loading="lazy"><figcaption><span class="mono">02</span>궁터 너머로 보이는 외규장각</figcaption></figure>
+      <figure><img src="oe_4.jpg" alt="외규장각 현판" loading="lazy"><figcaption><span class="mono">03</span>현판, 外奎章閣</figcaption></figure>
+      <figure><img src="oe_5.jpg" alt="행렬 그림을 길게 옮긴 전시 벽" loading="lazy"><figcaption><span class="mono">05</span>의궤 속 행렬 그림, 반차도를 옮긴 벽</figcaption></figure>
+      <figure><img src="oe_6.jpg" alt="전시실 안의 진열장과 패널" loading="lazy"><figcaption><span class="mono">06</span>안쪽 전시실의 진열장</figcaption></figure>
+      <figure><img src="oe_7.jpg" alt="앞마당의 안내석" loading="lazy"><figcaption><span class="mono">07</span>앞마당의 안내석</figcaption></figure>
+    </div>
+    <div class="read"><h3>안에서 읽은 것</h3><ul>
+      <li><b>어람용과 분상용</b>의궤는 한 번에 다섯에서 아홉 부를 만들었습니다. 임금이 보는 어람용은 보통 한 부뿐이었고, 외규장각에 있던 의궤는 대부분 어람용이었습니다.</li>
+      <li><b>붉은 선과 검은 선</b>어람용은 좋은 종이에 붉은 선을 손으로 긋고 붓으로 그렸습니다. 나누어 보관하던 분상용은 검은 선을 판으로 찍고 도장으로 인물을 찍었습니다.</li>
+      <li><b>쥐베르의 스케치</b>병인양요에 참전한 프랑스 해군 쥐베르가 1867년 1월 프랑스 주간지에 실은 그림이 전시되어 있습니다. 가져간 쪽이 남긴 기록입니다.</li>
+      <li><b>가져간 것의 목록</b>큰 책 300권, 작은 책 9권을 비롯한 약탈 물품 목록이 벽에 붙어 있습니다.</li>
+    </ul><p class="mono">현장 안내석과 전시 패널에서 옮겨 적음</p></div>
+  </div>
+</section><section class="page" id="archive" data-page="archive">
+  <div class="ar-top">
+    <h2>받아 적은 소리를<br>한꺼번에 듣기</h2>
+    <ol class="how"><li><b>1</b>장소 쪽에서 소리 이름을 받아 적습니다.</li><li><b>2</b>아래에 생긴 이름표를 눌러 그림 위에 올립니다.</li><li><b>3</b>함께 듣기를 누르면 올린 소리가 같이 납니다.</li></ol>
+  </div>
+  <div class="empty" id="arEmpty"><p>아직 받아 적은 소리가 없습니다.</p><a class="pbtn dark" href="#dolmen"><i>▶</i>지석묘에서 첫 소리 받아 적기</a></div>
+  <div class="board" id="board" aria-label="세 장소를 이은 그림. 받아 적은 소리를 올려놓는 자리">
+    <img src="dolmen.png" alt="부근리 지석묘" data-p="dolmen"><img src="hwamun.png" alt="화문석문화관 입구" data-p="hwamunseok"><img src="oegyu.png" alt="외규장각" data-p="oegyujanggak">
+  </div>
+  <div class="bd-hint"><span>이름표를 좌우로 옮기면 그쪽 귀에서, 아래로 내리면 더 크게 들립니다. 다시 누르면 그림에서 내려옵니다.</span></div>
+  <div class="lab3">받아 적은 소리 · 눌러서 그림에 올리기</div>
+  <div class="tray" id="tray" aria-label="받아 적었지만 아직 그림에 올리지 않은 소리"></div>
+  <div class="missing" id="missing"></div>
+  <div class="one-ctl">
+    <button type="button" class="btn dark" id="oneGo" aria-pressed="false">함께 듣기</button>
+    <label for="oneTempo">빠르기 <input type="range" id="oneTempo" min="0.5" max="1.5" step="0.05" value="1"> <span class="mono" id="oneTv">1.00배</span></label>
+    <button type="button" class="txt" id="oneClear">처음부터 다시 하기</button>
+    <span class="hand" id="oneNote"></span>
+  </div>
+</section>
+<section class="page" id="research" data-page="research">
+  <div class="wrap nx-h"><h2 class="big">연구 노트</h2></div>
+  <div class="wrap rs rs-top">
+    <p class="rs-one">사라진 소리를 떠올려 옮기고, 듣는 사람이 받아 적어 다음 사람에게 건넵니다.</p>
+    <div class="rs-txt"><p>지역이 변한다는 말은 흔히 숫자로 옮겨집니다. 그러나 숫자가 줄기 전에 먼저 조용해지는 것이 있습니다. 일하던 소리, 가르치던 말, 한 자리에 오래 머물던 사람들의 기척입니다.</p><p>이 실험의 중심은 녹음이 아니라 기억입니다. 녹음기는 지금 나는 소리만 담습니다. 강화에서 만난 것은 대부분 더는 나지 않는 소리였고, 그래서 듣는 일은 곧 떠올리는 일이 되었습니다.</p><a class="rs-pdf" href="research.pdf" target="_blank" rel="noopener">연구자료집 PDF 열기 (18쪽)</a></div>
+  </div>
+  <div class="wrap rs"><h3>세 자리</h3>
+    <div class="rs-3"><div><b>부근리 지석묘</b><dl><dt>남은 것</dt><dd>돌</dd><dt>사라진 것</dt><dd>돌을 옮기고 세운 사람들의 말과 일하던 소리</dd></dl><p>이 돌을 세운 사람들은 어떤 소리를 들으며 일했을까.</p></div>
+    <div><b>강화화문석문화관</b><dl><dt>남은 것</dt><dd>모형, 패널, 완성된 자리</dd><dt>사라진 것</dt><dd>고드랫돌이 부딪던 소리, 손에서 손으로 가르치던 관계</dd></dl><p>할머니의 할머니는 어떤 소리를 내며 자리를 짰을까.</p></div>
+    <div><b>고려궁지 외규장각</b><dl><dt>남은 것</dt><dd>다시 지은 건물, 돌아온 기록</dd><dt>사라진 것</dt><dd>책이 있던 방의 소리</dd></dl><p>빼앗긴 책이 돌아오는 데 왜 145년이나 걸렸을까.</p></div></div>
+  </div>
+  <div class="wrap rs"><h3>그림이 되기까지</h3>
+    <p class="rs-sub">그림은 손으로 그린 것이 아니라 현장 사진을 컴퓨터에서 펜 선으로 옮긴 것입니다. 선으로 옮기면 그날의 색과 날씨가 빠지고 형태와 결만 남습니다.</p>
+    <ol class="rs-steps"><li><img src="r_photo.jpg" alt="부근리 지석묘 현장 사진" loading="lazy"><b>찍고 고르기</b><span>둘레를 걸으며 찍은 사진에서 형태가 가장 온전한 한 장을 고릅니다.</span></li><li><img src="r_pen.jpg" alt="펜 선으로 옮긴 지석묘" loading="lazy"><b>펜 선으로 옮기기</b><span>색을 빼고, 가는 윤곽선 위에 결을 따르는 빗금을 겹칩니다. 어둠은 선의 빽빽함이 됩니다.</span></li><li><img src="r_cut.jpg" alt="오려낸 지석묘 조각" loading="lazy"><b>오려내기</b><span>대상만 남기고 배경을 걷어 냅니다.</span></li><li><img src="r_page.jpg" alt="팸플릿의 지석묘 면" loading="lazy"><b>놓기</b><span>소리의 띠, 이름과 함께 종이와 화면에 놓습니다.</span></li></ol>
+  </div>
+  <div class="wrap rs"><h3>소리가 되기까지</h3>
+    <p class="rs-sub">낮은·가운데·높은 소리는 지석묘 앞에서 전화기로 담은 26초를 300Hz와 2kHz에서 셋으로 나눈 것입니다. 고드랫돌·빈 전시실·바람·책장은 안내판과 전시, 기사를 읽고 컴퓨터로 만들었습니다. 실제 소리와 얼마나 가까운지는 검증하지 못했습니다.</p>
+    <figure class="rs-spec"><img src="fig_spec.png" alt="현장 녹음의 주파수 분포. 300Hz와 2kHz에서 세 음역으로 나뉨" loading="lazy"><figcaption>현장 녹음은 에너지의 92.5%가 300Hz 아래에 있습니다. 들판에서 귀에 가장 잘 띄던 높은 소리는 전체의 1.3%였습니다.</figcaption></figure>
+    <ul class="rs-meas"><li class="h"><span>소리</span><span>낮음 · 가운데 · 높음</span><span class="n">낮음 %</span><span class="n">가운데 %</span><span class="n">높음 %</span><span class="n">평균 dBFS</span></li><li><span class="nm">낮은 소리</span><span class="bar" role="img" aria-label="낮음 99.5%, 가운데 0.5%, 높음 0.0%"><i style="flex:99.5"></i><i style="flex:0.5"></i><i style="flex:0.3"></i></span><span class="n">99.5</span><span class="n">0.5</span><span class="n">0.0</span><span class="n">-22.9</span></li><li><span class="nm">가운데 소리</span><span class="bar" role="img" aria-label="낮음 15.7%, 가운데 83.5%, 높음 0.8%"><i style="flex:15.7"></i><i style="flex:83.5"></i><i style="flex:0.8"></i></span><span class="n">15.7</span><span class="n">83.5</span><span class="n">0.8</span><span class="n">-33.9</span></li><li><span class="nm">높은 소리</span><span class="bar" role="img" aria-label="낮음 0.0%, 가운데 4.0%, 높음 96.0%"><i style="flex:0.3"></i><i style="flex:4.0"></i><i style="flex:96.0"></i></span><span class="n">0.0</span><span class="n">4.0</span><span class="n">96.0</span><span class="n">-40.9</span></li><li><span class="nm">고드랫돌</span><span class="bar" role="img" aria-label="낮음 0.2%, 가운데 34.7%, 높음 65.2%"><i style="flex:0.3"></i><i style="flex:34.7"></i><i style="flex:65.2"></i></span><span class="n">0.2</span><span class="n">34.7</span><span class="n">65.2</span><span class="n">-32.4</span></li><li><span class="nm">빈 전시실</span><span class="bar" role="img" aria-label="낮음 80.8%, 가운데 19.1%, 높음 0.1%"><i style="flex:80.8"></i><i style="flex:19.1"></i><i style="flex:0.3"></i></span><span class="n">80.8</span><span class="n">19.1</span><span class="n">0.1</span><span class="n">-45.9</span></li><li><span class="nm">바람</span><span class="bar" role="img" aria-label="낮음 57.8%, 가운데 41.9%, 높음 0.3%"><i style="flex:57.8"></i><i style="flex:41.9"></i><i style="flex:0.3"></i></span><span class="n">57.8</span><span class="n">41.9</span><span class="n">0.3</span><span class="n">-19.4</span></li><li><span class="nm">책장</span><span class="bar" role="img" aria-label="낮음 0.0%, 가운데 1.0%, 높음 99.0%"><i style="flex:0.3"></i><i style="flex:1.0"></i><i style="flex:99.0"></i></span><span class="n">0.0</span><span class="n">1.0</span><span class="n">99.0</span><span class="n">-33.6</span></li></ul>
+    <p class="rs-fine">웹에 실린 파일을 다시 풀어 잰 값입니다. 낮음은 300Hz 아래, 높음은 2kHz 위의 에너지 비율입니다.</p>
+    <details class="rs-wave"><summary>일곱 소리의 파형 보기</summary><p class="rs-fine">왼쪽은 시간에 따른 크기, 오른쪽은 시간에 따른 높이의 분포입니다. 붉은 점선은 300Hz와 2kHz.</p><figure><img src="fig_dolmen_0.png" alt="낮은 소리의 파형과 스펙트로그램" loading="lazy"><figcaption><b>낮은 소리</b>바람이 마이크에 닿을 때마다 크게 부풉니다.</figcaption></figure><figure><img src="fig_dolmen_1.png" alt="가운데 소리의 파형과 스펙트로그램" loading="lazy"><figcaption><b>가운데 소리</b>가운데 높이에 남은 들판의 소리.</figcaption></figure><figure><img src="fig_dolmen_2.png" alt="높은 소리의 파형과 스펙트로그램" loading="lazy"><figcaption><b>높은 소리</b>거의 비어 있다가 짧게 솟습니다.</figcaption></figure><figure><img src="fig_hwamun_0.png" alt="고드랫돌의 파형과 스펙트로그램" loading="lazy"><figcaption><b>고드랫돌</b>두 번씩 부딪다가 14초부터 느려지고 32초 뒤 멈춥니다.</figcaption></figure><figure><img src="fig_hwamun_1.png" alt="빈 전시실의 파형과 스펙트로그램" loading="lazy"><figcaption><b>빈 전시실</b>멈춘 뒤에 남는 공기. 일곱 소리 가운데 가장 작습니다.</figcaption></figure><figure><img src="fig_oegyu_0.png" alt="바람의 파형과 스펙트로그램" loading="lazy"><figcaption><b>바람</b>450Hz 아래의 낮은 바람이 처음부터 끝까지 붑니다.</figcaption></figure><figure><img src="fig_oegyu_1.png" alt="책장의 파형과 스펙트로그램" loading="lazy"><figcaption><b>책장</b>앞에서 세 번, 끝에서 세 번. 그 사이는 비어 있습니다.</figcaption></figure></details>
+  </div>
+  <div class="wrap rs"><h3>왜 AI의 목소리로 읽는가</h3>
+    <div class="rs-2"><div><b>누구의 증언도 아니기에</b><p>우리는 자리를 짜던 사람들의 말을 듣지 못했습니다. 사람의 목소리로 읽으면 누군가의 증언처럼 들립니다. 합성 음성은 이것이 기록을 읽는 소리라는 것을 숨기지 않습니다.</p></div><div><b>글은 다시 읽히기에</b><p>녹음은 녹음한 날에 묶입니다. 글로 남긴 이야기는 듣는 사람의 기기가 그때마다 새로 읽습니다. 다음 세대는 자기 시대의 목소리로 같은 이야기를 듣게 됩니다.</p></div><div><b>받아 적기와 같은 원리</b><p>기록은 보관된 완성품이 아니라, 건네받은 사람이 다시 읽을 때마다 살아나는 것입니다.</p></div><div><b>기술과 인문학</b><p>기술이 기억을 대신하게 하지 않고, 기억을 건네는 손이 되게 하는 것. 무엇을 만들 수 있는가보다 무엇을 만들지 않을 것인가를 먼저 정했습니다.</p></div></div>
+  </div>
+  <div class="wrap mth" id="r-method">
+    <div class="mth-c"><h3>이렇게 적었습니다</h3>
+      <ol><li><b>묻기</b>지역의 변화를 사람 수가 아니라 장소에 쌓인 기억으로 볼 수 있을까.</li><li><b>고르기</b>기억이 남는 방식이 서로 다른 세 자리를 골랐습니다. 돌은 남고 사람이 사라진 지석묘, 손기술이 사라져 가는 화문석, 빼앗겼다 돌아온 기록의 외규장각.</li><li><b>떠올리기</b>그 자리에서 사라진 소리를 안내판과 전시, 기사를 읽으며 떠올렸습니다.</li><li><b>옮기기</b>떠올린 소리를 일곱 장에 옮기고, 사진은 펜 선으로, 이름은 받아 적는 글씨로 옮겼습니다.</li><li><b>건네기</b>아이들에게 종이로 건네고, 여덟 번째 소리는 다음 사람이 적도록 비워 두었습니다.</li></ol>
+      <p class="mth-one">사라진 소리를 떠올려 옮기고, 듣는 사람이 받아 적어 다음 사람에게 건넵니다.</p></div>
+    <div class="mth-c"><h3>참고 사례</h3>
+      <p class="mth-sub">정리하면서 나란히 놓고 본, 소리와 지역을 기록한 작업들입니다.</p>
+      <ul><li><a href="https://citiesandmemory.com" target="_blank" rel="noopener">Cities and Memory</a><span>장소의 소리를 작가들이 다시 상상해 함께 싣는 세계 소리 지도</span></li><li><a href="https://www.hankyung.com/article/201707311103h" target="_blank" rel="noopener">깡깡이예술마을 소리지도</a><span>부산 영도, 조선소와 시장의 소리를 모은 지도</span></li><li><a href="https://www.hankookilbo.com/news/article/201503021632095188" target="_blank" rel="noopener">사운드 오브 서울</a><span>종로와 동대문 일대 120여 곳의 소리</span></li><li><a href="https://sunggunjang.bandcamp.com/album/soundscape-archive-seocho-2019" target="_blank" rel="noopener">사운드스케이프 아카이브 서초</a><span>서초구 40여 곳의 소리풍경</span></li><li><a href="https://design.co.kr/article/137486/" target="_blank" rel="noopener">Sensory Map</a><span>함께 걸으며 모은 도시의 냄새를 색과 선으로 옮긴 지도</span></li><li><a href="https://design.co.kr/article/137486/" target="_blank" rel="noopener">India Street Lettering</a><span>거리의 손글씨 간판을 진과 지도로 엮은 아카이브</span></li></ul></div>
+  </div>
+  
+  <div class="wrap rs"><h3>듣지 못한 것</h3>
+    <ul class="rs-lim"><li>현장 녹음은 한 곳에서 전화기로 담은 26초 한 건입니다.</li><li>만든 네 소리를 그 일을 아는 사람에게 들려주고 확인받지 못했습니다.</li><li>주민의 말을 직접 듣지 못했습니다. 근거는 안내판과 전시, 기사입니다.</li><li>계획한 여섯 곳 가운데 세 곳만 걸었습니다.</li><li>그곳에 사는 사람들이 무엇을 남기고 싶은지는 아직 묻지 못했습니다.</li></ul>
+  </div>
+</section>
+<section class="page" id="next" data-page="next">
+  <div class="wrap nx-h"><h2 class="big">만든 사람들</h2></div>
+  <div class="roll" aria-label="만든 사람들"><dl><div><dt>소리</dt><dd>낮은 소리<br>가운데 소리<br>높은 소리<br>고드랫돌<br>빈 전시실<br>바람<br>책장</dd></div><div><dt>담은 곳</dt><dd>부근리 지석묘<br>강화화문석문화관<br>고려궁지 · 외규장각</dd></div><div><dt>총괄 · 디자인</dt><dd>박단비</dd></div><div><dt>프로그래밍</dt><dd>윤승민</dd></div><div><dt>AI 엔지니어</dt><dd>박선주</dd></div><div><dt>소리를 얻은 방법</dt><dd>낮은 · 가운데 · 높은 소리는<br>지석묘에서 녹음한 한 건을 나눔<br>고드랫돌 · 빈 전시실 · 바람 · 책장은<br>자료를 보고 컴퓨터로 만듦</dd></div><div><dt>그림</dt><dd>현장 사진을 펜 선으로 옮김</dd></div><div><dt>내레이션</dt><dd>AI 합성 음성<br>듣는 기기에 내장된 목소리</dd></div><div><dt>기대어 읽은 글</dt><dd>세계일보 2010. 8. 17<br>서울신문 2011. 4. 12 · 2013. 6. 15<br>정책브리핑 「외규장각 의궤의 귀환」<br>현장 안내판과 전시 패널</dd></div><div><dt>지원</dt><dd>2026 청년인문실험<br>한국문화예술교육진흥원</dd></div><div><dt>종이로 건넨 곳</dt><dd>겨울, 학교 가까이에서<br>초등학생 열다섯 명 남짓</dd></div><div><dt>다음 소리</dt><dd><i></i></dd></div><div><dt>담은 곳</dt><dd><i></i></dd></div><div><dt>담은 사람</dt><dd><i></i></dd></div></dl></div>
+  <div class="blankpg">
+    <span class="cd blank"></span>
+    <div><p class="bl">여덟 번째 소리는 비워 둡니다</p>
+      <p class="blsub">이 아카이브는 일곱 번째 소리에서 멈춥니다. 다음 소리는 이곳을 다음에 찾는 사람이 적을 자리입니다.</p>
+      <div class="flds"><div class="fld"><span class="mono">GH-04-A</span><i></i><span>소리 이름</span></div><div class="fld"><span class="mono">담은 곳</span><i></i><span>아직 가지 않은 자리</span></div><div class="fld"><span class="mono">담은 사람</span><i></i><span>아직 오지 않은 사람</span></div></div></div>
+  </div>
+</section>
+</main>
+<script>
+(function(){
+  var REC=[{"no": "GH-01-A", "place": "dolmen", "name": "낮은 소리", "sub": "300Hz 아래", "src": "dolmen_0.mp3", "dur": 25.9, "kind": "field"}, {"no": "GH-01-B", "place": "dolmen", "name": "가운데 소리", "sub": "300Hz~2kHz", "src": "dolmen_1.mp3", "dur": 25.9, "kind": "field"}, {"no": "GH-01-C", "place": "dolmen", "name": "높은 소리", "sub": "2kHz 위", "src": "dolmen_2.mp3", "dur": 25.9, "kind": "field"}, {"no": "GH-02-A", "place": "hwamunseok", "name": "고드랫돌", "sub": "짜다가 느려지고 멈춤", "src": "hwamun_0.mp3", "dur": 40, "kind": "made"}, {"no": "GH-02-B", "place": "hwamunseok", "name": "빈 전시실", "sub": "멈춘 뒤에 남는 공기", "src": "hwamun_1.mp3", "dur": 40, "kind": "made"}, {"no": "GH-03-A", "place": "oegyujanggak", "name": "바람", "sub": "처음부터 끝까지", "src": "oegyu_0.mp3", "dur": 40, "kind": "made"}, {"no": "GH-03-B", "place": "oegyujanggak", "name": "책장", "sub": "앞에서 세 번, 끝에서 세 번", "src": "oegyu_1.mp3", "dur": 40, "kind": "made"}], KEY='ganghwa-archive-v2', POSKEY='ganghwa-archive-pos-v2';
+  var $=function(id){return document.getElementById(id)}, qa=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+  var kept={}; try{kept=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){}
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(kept))}catch(e){}}
+  function rec(src){return REC.filter(function(r){return r.src===src})[0]}
+  function today(){var d=new Date();return d.getFullYear()+'.'+('0'+(d.getMonth()+1)).slice(-2)+'.'+('0'+d.getDate()).slice(-2)}
+  var PLACES=['dolmen','hwamunseok','oegyujanggak'], PAGES=['index'].concat(PLACES,['archive','research','next']);
+  function page(){var h=(location.hash||'').replace('#','');return PAGES.indexOf(h)<0?'index':h}
+  function route(){var h=page();
+    qa('.page').forEach(function(p){p.hidden=p.dataset.page!==h});
+    qa('.tabs a').forEach(function(a){if(a.dataset.to===h)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+    window.scrollTo(0,0); var m=document.querySelector('main');m.classList.remove('cutin');void m.offsetWidth;m.classList.add('cutin'); if(h==='archive')board.refresh()}
+  window.addEventListener('hashchange',route);
+
+  // ---- 한글 자모
+  var CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',JUNG='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ',JONG=['','ㄱ','ㄲ','ㄳ','ㄴ','ㄵ','ㄶ','ㄷ','ㄹ','ㄺ','ㄻ','ㄼ','ㄽ','ㄾ','ㄿ','ㅀ','ㅁ','ㅂ','ㅄ','ㅅ','ㅆ','ㅇ','ㅈ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+  function parts(ch){var c=ch.charCodeAt(0)-0xAC00; if(c<0||c>11171)return null; var a=[Math.floor(c/588),Math.floor(c%588/28),c%28]; return a}
+  function seq(name){var out=[];for(var i=0;i<name.length;i++){var p=parts(name[i]);if(!p)continue;out.push({i:i,n:1,j:CHO[p[0]]},{i:i,n:2,j:JUNG[p[1]]});if(p[2])out.push({i:i,n:3,j:JONG[p[2]]})}return out}
+  function shown(name,sq,k){ if(k>=sq.length)return [name,''];
+    var cur=sq[k], p=parts(name[cur.i]), part=cur.n===1?'':cur.n===2?CHO[p[0]]:String.fromCharCode(0xAC00+p[0]*588+p[1]*28);
+    return [name.slice(0,cur.i)+part, name.slice(cur.i+(part?1:0))]}
+  var CODE={KeyQ:'ㅂ',KeyW:'ㅈ',KeyE:'ㄷ',KeyR:'ㄱ',KeyT:'ㅅ',KeyY:'ㅛ',KeyU:'ㅕ',KeyI:'ㅑ',KeyO:'ㅐ',KeyP:'ㅔ',KeyA:'ㅁ',KeyS:'ㄴ',KeyD:'ㅇ',KeyF:'ㄹ',KeyG:'ㅎ',KeyH:'ㅗ',KeyJ:'ㅓ',KeyK:'ㅏ',KeyL:'ㅣ',KeyZ:'ㅋ',KeyX:'ㅌ',KeyC:'ㅊ',KeyV:'ㅍ',KeyB:'ㅠ',KeyN:'ㅜ',KeyM:'ㅡ'};
+
+  // ---- 장소: CD를 고르고, 듣고, 이름을 따라 친다
+  var cur=null, sets={}, sel={}, typed={};
+  function sec(pid){return $(pid)}
+  function recs(pid){return REC.filter(function(r){return r.place===pid})}
+  function audios(pid){ if(sets[pid])return sets[pid]; var arr=recs(pid).map(function(r){var a=new Audio(r.src);a._src=r.src;return a});
+    arr[0].addEventListener('timeupdate',function(){fade(pid,arr[0].duration?arr[0].currentTime/arr[0].duration:0)});
+    arr[0].addEventListener('ended',function(){arr.forEach(function(a){a.pause();a.currentTime=0});fade(pid,1);setPlay(pid,false,true)});
+    sets[pid]=arr; applyMute(pid); return arr}
+  function fade(pid,f){qa('.disc .tag',sec(pid)).forEach(function(t){var cs=t.querySelectorAll('.c'),n=Math.round(cs.length*f);for(var i=0;i<cs.length;i++)cs[i].classList.toggle('gone',i<n)});
+    var left=recs(pid).filter(function(r){return !kept[r.src]}).length, st=sec(pid).querySelector('.state'), a=sets[pid]&&sets[pid][0];
+    if(f>0&&f<1){var rs=recs(pid).filter(function(r){var c=sec(pid).querySelector('.cap[data-rec="'+r.src+'"] .mute');return c.getAttribute('aria-pressed')==='true'}), cc=sec(pid).querySelector('.cc'); if(rs.length){var q=rs[Math.min(rs.length-1,Math.floor(f*rs.length))];cc.textContent='[ '+q.name+' · '+q.sub+' ]'}else cc.textContent='[ 소리 없음 ]'}
+    if(f>0&&f<1){st.textContent='사라지는 중 · '+Math.round(f*100)+'% 지나감'+(left?' · 받아 적지 않은 이름 '+left+'개':''); var tl=sec(pid).querySelector('.tleft'); if(tl&&a)tl.textContent=Math.max(0,Math.round(a.duration-a.currentTime))+'초'}}
+  function setPlay(pid,on,ended){var s=sec(pid),b=s.querySelector('.play');b.setAttribute('aria-pressed',on?'true':'false');b.querySelector('.pt').textContent=on?'멈추기':(ended?'다시 듣기':'듣기');b.querySelector('i').textContent=on?'❚❚':'▶';s.classList.toggle('playing',on);document.body.classList.toggle('dim',on);if(!on)s.querySelector('.cc').textContent=ended?'[ 소리가 지나갔습니다 ]':'';
+    if(!on){var left=recs(pid).filter(function(r){return !kept[r.src]}).length;
+      s.querySelector('.state').textContent=ended?(left?'소리가 지나갔습니다. 받아 적지 않은 이름 '+left+'개는 지워졌습니다':'소리가 지나갔습니다. 모두 받아 적어 두었습니다'):'멈춤'}}
+  function stopAll(){ if(cur){(sets[cur]||[]).forEach(function(a){a.pause()});setPlay(cur,false)} cur=null }
+  function toggle(pid){ if(cur===pid){stopAll();return} stopAll(); board.stop(); cur=pid; var arr=audios(pid),t=arr[0].currentTime; setPlay(pid,true);
+    arr.forEach(function(a){try{a.currentTime=t}catch(e){} var p=a.play(); if(p&&p.catch)p.catch(function(){stopAll();sec(pid).querySelector('.state').textContent='소리를 재생하지 못했습니다. 기기의 소리 설정을 확인해 주세요'})})}
+  function applyMute(pid){var arr=sets[pid]; qa('.cap',sec(pid)).forEach(function(c){var on=c.querySelector('.mute').getAttribute('aria-pressed')==='true';
+    if(arr)arr.forEach(function(a){if(a._src===c.dataset.rec)a.muted=!on});
+    var d=sec(pid).querySelector('.disc[data-rec="'+c.dataset.rec+'"]'); if(d)d.classList.toggle('off',!on)})}
+  function choose(pid,src){sel[pid]=src; var rs=recs(pid), side=['l','r'], k=0, s=sec(pid), r=rec(src);
+    rs.forEach(function(x){var d=s.querySelector('.disc[data-rec="'+x.src+'"]');d.classList.remove('sel','l','r');if(x.src===src){d.classList.add('sel');d.setAttribute('aria-pressed','true')}else{d.classList.add(rs.length===2?'r':side[k++]);d.setAttribute('aria-pressed','false')}
+      s.querySelector('.cap[data-rec="'+x.src+'"]').classList.toggle('on',x.src===src)});
+    s.querySelector('.cred h2').textContent=r.name; s.querySelector('.c-kind').textContent=r.kind==='field'?'현장 녹음':'다시 만든 소리'; s.querySelector('.c-len').textContent=Math.round(r.dur)+'초'; s.querySelector('.c-no').textContent=r.no;
+    typer(pid)}
+  function typer(pid){var s=sec(pid), r=rec(sel[pid]), sq=seq(r.name), k=kept[r.src]?sq.length:(typed[r.src]||0), done=k>=sq.length, sh=shown(r.name,sq,k);
+    var line=s.querySelector('.stg .line'); line.classList.toggle('done',done); line.textContent='';
+    var a=document.createElement('span');a.textContent=sh[0];line.appendChild(a); if(!done){var c=document.createElement('span');c.className='car';line.appendChild(c);var b=document.createElement('span');b.className='rest';b.textContent=sh[1];line.appendChild(b)}
+    s.querySelector('.stg .head').style.left=(22+56*(sq.length?k/sq.length:1))+'%';
+    s.querySelector('.tnow').textContent=r.no+' '+r.name; s.querySelector('.tcnt').textContent=k+' / '+sq.length; s.querySelector('.dev .cnt span:last-child').textContent=k+' / '+sq.length;
+    s.querySelector('.sug span').textContent=sh[0]||'—'; s.querySelector('.sug span:last-child').textContent=r.name;
+    qa('.kb button[data-j]',s).forEach(function(bn){bn.classList.toggle('next',!done&&bn.dataset.j===sq[k].j)});
+    s.querySelector('.res .hw').textContent=done?r.name:''; s.querySelector('.res .mono').textContent=done?'받아 적은 날 '+kept[r.src]:'↳ 받아 적은 이름은 굵은 글씨로 남습니다';
+    s.querySelector('.alt').textContent=done?'지우고 다시 쓰기':'받아 적기'}
+  function press(pid,j){var r=rec(sel[pid]); if(kept[r.src])return; var sq=seq(r.name),k=typed[r.src]||0, stg=sec(pid).querySelector('.stg');
+    if(sq[k]&&sq[k].j===j){typed[r.src]=k+1; if(k+1>=sq.length){kept[r.src]=today();save();paint()} else typer(pid)}
+    else{stg.classList.remove('shake');void stg.offsetWidth;stg.classList.add('shake')}}
+  function erase(pid){var r=rec(sel[pid]); if(kept[r.src]){delete kept[r.src];typed[r.src]=0;save();paint()} else if(typed[r.src]){typed[r.src]--;typer(pid)}}
+  PLACES.forEach(function(pid){var s=sec(pid);
+    s.querySelector('.play').addEventListener('click',function(){toggle(pid)});
+    qa('.disc',s).forEach(function(d){d.addEventListener('click',function(){choose(pid,d.dataset.rec)})});
+    qa('.cap .mute',s).forEach(function(m){m.addEventListener('click',function(){var on=this.getAttribute('aria-pressed')!=='true';this.setAttribute('aria-pressed',on?'true':'false');this.textContent=on?'켜짐 · 끄기':'꺼짐 · 켜기';applyMute(pid)})});
+    qa('.kb button[data-j]',s).forEach(function(bn){bn.addEventListener('click',function(){press(pid,bn.dataset.j)})});
+    s.querySelector('.kb .bs').addEventListener('click',function(){erase(pid)});
+    s.querySelector('.alt').addEventListener('click',function(){var r=rec(sel[pid]); if(kept[r.src]){delete kept[r.src];typed[r.src]=0}else kept[r.src]=today(); save(); paint()});
+    sel[pid]=recs(pid)[0].src});
+  document.addEventListener('keydown',function(e){var pid=page(); if(PLACES.indexOf(pid)<0||e.metaKey||e.ctrlKey||e.altKey)return; var t=e.target&&e.target.tagName; if(t==='INPUT'||t==='TEXTAREA')return;
+    if(e.key==='Backspace'){e.preventDefault();erase(pid);return}
+    var j=CODE[e.code]|| (('ㄱ'<=e.key&&e.key<='ㅣ')?e.key:null); if(j){e.preventDefault();press(pid,j)}});
+
+  function paint(){var n=0;
+    REC.forEach(function(r){var k=!!kept[r.src]; if(k)n++;
+      qa('[data-rec="'+r.src+'"]').forEach(function(el){el.classList.toggle('kept',k)})});
+    $('navCnt').textContent=n+'/'+REC.length; PLACES.forEach(function(pid){choose(pid,sel[pid])}); board.refresh()}
+
+  var board=(function(){
+    var el=$('board'),tray=$('tray'),ctx=null,on=false,toks={},pos={}; try{pos=JSON.parse(localStorage.getItem(POSKEY)||'{}')||{}}catch(e){}
+    var DEF={'dolmen_0.mp3':[.14,.74],'dolmen_1.mp3':[.22,.46],'dolmen_2.mp3':[.08,.24],'hwamun_0.mp3':[.52,.64],'hwamun_1.mp3':[.46,.3],'oegyu_0.mp3':[.86,.26],'oegyu_1.mp3':[.8,.68]};
+    var narrow=window.matchMedia&&window.matchMedia('(max-width:640px)').matches;
+    if(narrow){var ROW={dolmen:.2,hwamunseok:.52,oegyujanggak:.84},c={};REC.forEach(function(r){c[r.place]=(c[r.place]||0)+1;DEF[r.src]=[0.12+0.3*(c[r.place]-1),ROW[r.place]+(c[r.place]%2?-.04:.05)]})}
+    function inB(t){return t.parentNode===el}
+    function savePos(){try{localStorage.setItem(POSKEY,JSON.stringify(pos))}catch(e){}}
+    function place(t,x,y){x=Math.min(.95,Math.max(.03,x));y=Math.min(.94,Math.max(.08,y));pos[t._r.src]=[x,y];t.style.left=(x*100)+'%';t.style.top=(y*100)+'%';if(!inB(t))el.appendChild(t);apply(t);sync();savePos()}
+    function lift(t){delete pos[t._r.src];t.style.left=t.style.top='';tray.appendChild(t);apply(t);sync();savePos()}
+    function node(t){ if(t._n||!ctx)return t._n; var a=new Audio(t._r.src);a.loop=true;a.preservesPitch=false;a.playbackRate=+$('oneTempo').value;
+      var s=ctx.createMediaElementSource(a),g=ctx.createGain(),p=ctx.createStereoPanner?ctx.createStereoPanner():null;s.connect(g);if(p){g.connect(p);p.connect(ctx.destination)}else g.connect(ctx.destination);t._n={a:a,g:g,p:p};return t._n}
+    function apply(t){ if(!ctx)return; var n=node(t),act=on&&inB(t); if(inB(t)){var q=pos[t._r.src];n.g.gain.value=0.2+0.8*q[1];if(n.p)n.p.pan.value=q[0]*2-1} if(act){var p=n.a.play();if(p&&p.catch)p.catch(function(){})}else n.a.pause()}
+    function make(r){var t=document.createElement('button');t.type='button';t.className='tok';t._r=r;t.innerHTML='<i></i><span></span>';t.querySelector('span').textContent=r.name;var sm=document.createElement('small');sm.textContent=r.no;t.querySelector('span').appendChild(sm);
+      var drag=null;
+      t.addEventListener('pointerdown',function(e){drag={x:e.clientX,y:e.clientY,moved:false};t.setPointerCapture(e.pointerId)});
+      t.addEventListener('pointermove',function(e){if(!drag)return;if(Math.abs(e.clientX-drag.x)+Math.abs(e.clientY-drag.y)>6)drag.moved=true;if(!drag.moved)return;var b=el.getBoundingClientRect();place(t,(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height)});
+      t.addEventListener('pointerup',function(e){if(!drag)return;var d=drag;drag=null;if(d.moved){var b=el.getBoundingClientRect();if(e.clientY<b.top-30||e.clientY>b.bottom+30)lift(t)}else{if(inB(t))lift(t);else place(t,DEF[r.src][0],DEF[r.src][1])}});
+      t.addEventListener('keydown',function(e){var k=e.key;if(k==='Enter'||k===' '){e.preventDefault();if(inB(t))lift(t);else place(t,DEF[r.src][0],DEF[r.src][1]);t.focus();return}
+        if(!inB(t))return;var q=pos[r.src],dx=k==='ArrowLeft'?-.03:k==='ArrowRight'?.03:0,dy=k==='ArrowUp'?-.04:k==='ArrowDown'?.04:0;if(dx||dy){e.preventDefault();place(t,q[0]+dx,q[1]+dy);t.focus()}});
+      return t}
+    function sync(){var placed=REC.filter(function(r){return toks[r.src]&&inB(toks[r.src])});
+      qa('img',el).forEach(function(im){im.classList.toggle('on',placed.some(function(r){return r.place===im.dataset.p}))});
+      var nk=REC.filter(function(r){return kept[r.src]}).length, pl={}; placed.forEach(function(r){pl[r.place]=1});
+      $('oneNote').textContent=nk===0?'아직 받아 적은 소리가 없습니다. ':(placed.length===REC.length?'일곱 소리가 모두 한 장에 적혔습니다':(Object.keys(pl).length===3?'세 자리의 소리가 한 그림 안에 있습니다':'받아 적은 소리 '+nk+'개 가운데 '+placed.length+'개가 그림 위에 있습니다'))}
+    function refresh(){
+      REC.forEach(function(r){var k=!!kept[r.src],t=toks[r.src];
+        if(k&&!t){t=toks[r.src]=make(r); if(pos[r.src]){el.appendChild(t);t.style.left=(pos[r.src][0]*100)+'%';t.style.top=(pos[r.src][1]*100)+'%'}else tray.appendChild(t)}
+        if(!k&&t){if(t._n)t._n.a.pause();t.remove();delete toks[r.src];delete pos[r.src]}});
+      var miss=REC.filter(function(r){return !kept[r.src]}), m=$('missing'); m.textContent='';
+      if(miss.length){var lab=document.createElement('span');lab.className='mono';lab.textContent='아직 받아 적지 않은 소리 · 누르면 그 장소로 갑니다';m.appendChild(lab);
+        miss.forEach(function(r){var a=document.createElement('a');a.href='#'+r.place;a.textContent=r.name;m.appendChild(a)})}
+      m.hidden=!miss.length; var nk0=REC.length-miss.length; $('arEmpty').hidden=nk0>0; el.hidden=nk0===0; qa('#archive .bd-hint,#archive .lab3,#archive .one-ctl').forEach(function(x){x.hidden=nk0===0}); sync()}
+    function set(v){on=v;if(v&&!ctx){try{ctx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){$('oneNote').textContent='이 기기에서는 함께 듣기를 쓸 수 없습니다';on=false;return}}
+      if(v){stopAll();if(ctx.state==='suspended')ctx.resume()} Object.keys(toks).forEach(function(k){apply(toks[k])});
+      $('archive').classList.toggle('playing',on);$('oneGo').setAttribute('aria-pressed',on?'true':'false');$('oneGo').textContent=on?'멈추기':'함께 듣기'}
+    $('oneGo').addEventListener('click',function(){set(!on)});
+    $('oneTempo').addEventListener('input',function(){var v=+this.value;$('oneTv').textContent=v.toFixed(2)+'배';Object.keys(toks).forEach(function(k){if(toks[k]._n)toks[k]._n.a.playbackRate=v})});
+    $('oneClear').addEventListener('click',function(){set(false);kept={};pos={};save();savePos();paint()});
+    return {refresh:refresh,stop:function(){if(on)set(false)}}
+  })();
+  paint(); route();
+})();
+</script><script>
+
+(function(){var NAR={"dolmen": ["여기는 강화 하점면, 부근리 지석묘입니다.", "아주 오래된 큰 돌이 들판에 놓여 있습니다.", "돌은 오랜 세월을 견디고 남았지만, 이 돌을 옮기고 세운 사람들의 목소리는 남지 않았습니다.", "우리는 이 돌 앞에서 26초의 소리를 담았습니다.", "낮은 소리, 가운데 소리, 높은 소리로 나누어 들려 드립니다.", "소리가 흐르는 동안 이름표의 글자가 지워집니다. 지워지기 전에 받아 적어 주세요."], "hwamunseok": ["여기는 강화 송해면, 강화화문석문화관입니다.", "화문석은 왕골을 길러 물들이고, 손으로 짜서 만드는 꽃무늬 자리입니다.", "지금 전시실에서는 자리 짜는 소리가 나지 않습니다.", "그래서 고드랫돌이 부딪는 소리와, 소리가 멈춘 뒤에 남는 공기를 다시 만들었습니다.", "전시 자료를 읽으며 떠올린 소리입니다."], "oegyujanggak": ["여기는 고려궁지 안, 외규장각입니다.", "임금의 책을 보관하던 이곳은 1866년에 파괴되었고, 2003년에 다시 지어졌습니다.", "이곳의 의궤는 대부분 임금이 직접 보던 어람용이었습니다.", "빼앗긴 의궤는 2011년에야 돌아왔습니다. 145년이 걸렸습니다.", "우리는 이 자리에 부는 바람과 책장 넘기는 소리를 다시 만들었습니다.", "기억은 저절로 남지 않습니다. 누군가 찾고 돌볼 때 이어집니다."]}, syn=window.speechSynthesis, cur=null, timer=null;
+  function qa(s){return Array.prototype.slice.call(document.querySelectorAll(s))}
+  function koVoice(){if(!syn)return null;var v=syn.getVoices().filter(function(x){return /^ko/i.test(x.lang)});return v[0]||null}
+  if(syn&&syn.addEventListener)syn.addEventListener('voiceschanged',function(){});
+  function ui(box,on){var b=box.querySelector('.nbtn');b.setAttribute('aria-pressed',on?'true':'false');b.querySelector('i').textContent=on?'■':'▶';b.querySelector('span').textContent=on?'멈추기':'내레이션 듣기';box.classList.toggle('on',on)}
+  function stop(){if(syn)syn.cancel();clearTimeout(timer);if(cur){ui(cur,false);cur.querySelector('.nline').textContent='이 자리의 이야기를 읽어 드립니다.'}cur=null}
+  function say(box,lines,i,voice){if(cur!==box)return; if(i>=lines.length){ui(box,false);cur=null;box.querySelector('.nline').textContent='내레이션이 끝났습니다. 이제 소리를 들어 보세요.';return}
+    box.querySelector('.nline').textContent=lines[i];
+    if(voice){var u=new SpeechSynthesisUtterance(lines[i]);u.lang='ko-KR';u.voice=voice;u.rate=.92;u.onend=function(){timer=setTimeout(function(){say(box,lines,i+1,voice)},350)};u.onerror=function(){timer=setTimeout(function(){say(box,lines,i+1,null)},2500)};syn.speak(u)}
+    else timer=setTimeout(function(){say(box,lines,i+1,null)},Math.max(2600,lines[i].length*150))}
+  qa('.radio').forEach(function(box){box.querySelector('.nbtn').addEventListener('click',function(){
+    if(cur===box){stop();return} stop(); qa('.play[aria-pressed="true"]').forEach(function(p){p.click()});
+    cur=box; ui(box,true); var v=koVoice(); if(!v)box.querySelector('.ntag').textContent='이 기기에는 한국어 음성이 없어 글로 보여 드립니다'; say(box,NAR[box.dataset.nar],0,v)})});
+  qa('.play').forEach(function(p){p.addEventListener('click',stop)});
+  window.addEventListener('hashchange',stop); window.addEventListener('pagehide',stop);
+})();
+
+</script></body></html>
